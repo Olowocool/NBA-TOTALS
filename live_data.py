@@ -15,6 +15,7 @@ import pandas as pd
 import requests
 
 from referee_data import RefereeDataError, fetch_referee_season, match_referee_history
+from odds_api import OddsAPIError, fetch_nba_totals
 
 BASE_URL = "https://mcp.dunkapi.com/v1"
 TIMEOUT_SECONDS = 30
@@ -426,14 +427,14 @@ def fetch_live_games(game_date: date | str) -> tuple[pd.DataFrame, dict[str, Any
         pass
 
     unavailable_inputs = [
-        "Public ticket/bet percentages and money percentages (not provided by the connected DunkAPI endpoints).",
+        "Public ticket/bet percentages and money percentages (not provided by The Odds API).",
         "Player-role classifications and point impacts (injury names/statuses are supplied; role impact is not inferred).",
         "Game-script, garbage-time and late-foul point adjustments (not source-provided).",
     ]
     if not referee_cache:
         unavailable_inputs.insert(1, "Referee history is unavailable unless SPORTQUANTA_API_TOKEN is configured with the paid NBA stats entitlement; where loaded, values are the mean of matched officials’ season rates, not a game-level crew average.")
     meta = {
-        "provider": "DunkAPI",
+        "provider": "DunkAPI + The Odds API",\n        "odds_api": odds_api_meta,
         "game_date": day,
         "fetched_at_utc": fetched_at,
         "games_returned": len(frame),
