@@ -33,6 +33,10 @@ OPTIONAL_DEFAULTS = {
     "Away_Elite_Perimeter_Defender_Out": pd.NA,
     "Home_3in4": pd.NA,
     "Away_3in4": pd.NA,
+    "Home_Travel_Miles": np.nan,
+    "Away_Travel_Miles": np.nan,
+    "Home_Time_Zone_Shift_Hours": np.nan,
+    "Away_Time_Zone_Shift_Hours": np.nan,
     "Home_Role_Absence_Pts_Impact": np.nan,
     "Away_Role_Absence_Pts_Impact": np.nan,
     "Ref_Crew": "",
@@ -78,7 +82,8 @@ BOOL_COLS = [
 ]
 NUMERIC_COLS = [
     "Home_Pace", "Away_Pace", "Home_ORtg_Recent", "Away_ORtg_Recent",
-    "Home_DRtg_Recent", "Away_DRtg_Recent", "Ref_Avg_Fouls",
+    "Home_DRtg_Recent", "Away_DRtg_Recent", "Home_Travel_Miles", "Away_Travel_Miles",
+    "Home_Time_Zone_Shift_Hours", "Away_Time_Zone_Shift_Hours", "Ref_Avg_Fouls",
     "League_Ref_Foul_P75", "Ref_Avg_FTA", "League_Ref_FTA_P75",
     "Home_FTA_per100_Recent", "Away_FTA_per100_Recent", "League_FTA_per100_Avg",
     "Expected_Game_Script_Pts", "Garbage_Time_Adjustment_Pts",
@@ -252,7 +257,11 @@ def project_totals(frame: pd.DataFrame, settings: dict | None = None) -> pd.Data
         )
         factor2_complete = anchor_known and role_flags_complete and role_impacts_complete
         factor2_status = "COMPLETE" if factor2_complete else ("PARTIAL" if anchor_adj or role_absence_adj else "INCOMPLETE")
-        factor3_status = "COMPLETE" if referee_known else "INCOMPLETE"
+        factor3_complete = referee_foul_known and referee_fta_known and team_ft_known
+        factor3_any_data = referee_foul_known or referee_fta_known or any(pd.notna(v) for v in [
+            g.Home_FTA_per100_Recent, g.Away_FTA_per100_Recent, g.League_FTA_per100_Avg
+        ])
+        factor3_status = "COMPLETE" if factor3_complete else ("PARTIAL" if factor3_any_data else "INCOMPLETE")
         factor4_complete = (b2b_known and g.Home_3in4 is not None and g.Away_3in4 is not None
                             and g.East_to_West_Travel is not None and g.First_Half_Travel_Spot is not None)
         factor4_status = "COMPLETE" if factor4_complete else ("PARTIAL" if b2b_known or g.Home_3in4 is not None or g.Away_3in4 is not None else "INCOMPLETE")
@@ -423,13 +432,13 @@ def project_totals(frame: pd.DataFrame, settings: dict | None = None) -> pd.Data
             "Factor_1_Inputs": f"pace={pace_base:.2f}; home_eff={home_eff:.2f}; away_eff={away_eff:.2f}; elite_defence_reduction={elite_reduction:.2f}%",
             "Factor_1_Points_Contribution": unadjusted_base_total,
             "Factor_2_Status": factor2_status,
-            "Factor_2_Inputs": f"anchor_flags={g.Home_Defensive_Anchor_Out}/{g.Away_Defensive_Anchor_Out}; role_flags_complete={role_flags_complete}; role_impacts={g.Home_Role_Absence_Pts_Impact}/{g.Away_Role_Absence_Pts_Impact}",
+            "Factor_2_Inputs": f"absent_home={g.Home_Absent_Player_Names or 'none listed'}; absent_away={g.Away_Absent_Player_Names or 'none listed'}; anchor_flags={g.Home_Defensive_Anchor_Out}/{g.Away_Defensive_Anchor_Out}; role_flags={g.Home_Key_Rebounder_Out}/{g.Home_Foul_Drawing_Defender_Out}/{g.Home_Elite_Perimeter_Defender_Out}|{g.Away_Key_Rebounder_Out}/{g.Away_Foul_Drawing_Defender_Out}/{g.Away_Elite_Perimeter_Defender_Out}; role_impacts={g.Home_Role_Absence_Pts_Impact}/{g.Away_Role_Absence_Pts_Impact}",
             "Factor_2_Points_Adjustment": anchor_adj + role_absence_adj,
             "Factor_3_Status": factor3_status,
             "Factor_3_Inputs": f"crew={g.Ref_Crew or 'unknown'}; crew_fouls={g.Ref_Avg_Fouls}; foul_p75={g.League_Ref_Foul_P75}; crew_fta={g.Ref_Avg_FTA}; fta_p75={g.League_Ref_FTA_P75}; team_fta100={(g.Home_FTA_per100_Recent, g.Away_FTA_per100_Recent, g.League_FTA_per100_Avg)}",
             "Factor_3_Points_Adjustment": referee_adj,
             "Factor_4_Status": factor4_status,
-            "Factor_4_Inputs": f"B2B={g.Home_B2B}/{g.Away_B2B}; 3in4={g.Home_3in4}/{g.Away_3in4}; east_to_west={g.East_to_West_Travel}; first_half_travel={g.First_Half_Travel_Spot}",
+            "Factor_4_Inputs": f"B2B={g.Home_B2B}/{g.Away_B2B}; 3in4={g.Home_3in4}/{g.Away_3in4}; travel_miles={g.Home_Travel_Miles}/{g.Away_Travel_Miles}; timezone_shift_hours={g.Home_Time_Zone_Shift_Hours}/{g.Away_Time_Zone_Shift_Hours}; east_to_west={g.East_to_West_Travel}; first_half_travel={g.First_Half_Travel_Spot}",
             "Factor_4_Points_Adjustment": fatigue_pace_adj,
             "Factor_5_Status": factor5_status,
             "Factor_5_Inputs": f"game_script={g.Expected_Game_Script_Pts}; garbage_time={g.Garbage_Time_Adjustment_Pts}; late_foul_risk={g.Late_Foul_Risk}; late_foul_points={g.Late_Foul_Adjustment_Pts}",
