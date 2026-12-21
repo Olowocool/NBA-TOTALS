@@ -51,6 +51,8 @@ The research branch now has a fail-closed source registry in `web_source_registr
 - NBA Official referee assignments: public page, but automated extraction and reuse for this betting-related model have not been cleared.
 - The Odds API historical snapshots: paid-plan data, so not a no-cost public-web source.
 
+The retrieval module in `web_data_collector.py` is the controlled HTTP layer for future approved sources. It only accepts registry entries marked approved, requires HTTPS, disables redirects, rejects HTML pages, limits response size, and records the retrieval time, source URL, content type and SHA-256 digest. It does not accept arbitrary URLs or credentials. No candidate is enabled today, so it will not make a network request until a source is explicitly cleared and enabled.
+
 This is intentional. A repository's open-source code licence does not grant rights to the underlying league data. A public page is not automatically licensed for automated extraction, storage, or betting-model use. The source review and legal boundary are recorded in `docs/PUBLIC_WEB_DATA_SOURCE_POLICY.md`.
 
 ## CSV input
@@ -90,7 +92,7 @@ The numeric modifiers are hypotheses, not validated coefficients. They are disab
 
 Automated tests validate the calculation engine, input checks and live-feed normalization logic. A passing test suite does not prove provider credentials are configured or that live sources are currently returning data. Live-feed verification requires a successful user-authorized refresh with a configured key. No paid API credits are spent during repository edits or CI tests.
 
-The source-registry tests verify that unreviewed sources remain disabled. A registry test passing does not constitute a licence grant or proof that a provider's terms permit use.
+The source-registry tests verify that unreviewed sources remain disabled. Collector tests verify the fail-closed gate without making live requests. Passing these tests does not constitute a licence grant or proof that a provider's terms permit use.
 
 ## Six-factor audit output
 
