@@ -36,7 +36,7 @@ The DunkAPI refresh estimate is now 14 credits plus 5 credits per scheduled game
 These remain explicitly UNKNOWN and are not fabricated:
 
 - Public ticket/bet percentages and money percentages. The Odds API supplies bookmaker prices/lines, not public ticket or handle shares, so a genuine public-share reverse-line-movement signal cannot yet be calculated. The current endpoint also does not provide a verified opening total; the app leaves the opener blank rather than inferring it.
-- Game-level historical foul and free-throw tendencies for the assigned referee crew. SportQuanta returns per-official season aggregates, not historical crew-combination game aggregates. The app matches the assigned officials by name, averages their individual rates, and compares that proxy with the 75th percentile across all returned officials. The UI and exported fields label this as an individual-rate proxy; unmatched names and minimum official sample size are exposed. This is not a true crew-specific game average.
+- Game-level historical foul and free-throw tendencies for the assigned referee crew. SportQuanta returns per-official season aggregates, not historical crew-combination game aggregates. The app matches the assigned officials by name, averages their individual rates, and compares that proxy with the 75th percentile across all returned officials. The UI and exported fields label this as an individual-rate proxy; unmatched names and minimum official sample size are exposed. This is not a true crew-specific game average, so Factor 3 cannot be marked COMPLETE on this source alone.
 - Player role classifications and quantified point impacts. Injury names/statuses are imported; no role or points impact is guessed from a name.
 - Game-script, garbage-time and late-foul point adjustments. These remain blank unless explicitly supplied.
 
@@ -66,20 +66,14 @@ Recent ORtg/DRtg are sourced from the last 10 completed games before the selecte
 3. Home expected efficiency = average of home recent ORtg and away recent DRtg.
 4. Away expected efficiency = average of away recent ORtg and home recent DRtg.
 5. Base total = projected possessions × (home expected efficiency + away expected efficiency) / 100.
-6. Apply explicit research modifiers:
-   - +1.5 points to the opponent for each defensive-anchor absence.
-   - Explicit role-player absence impacts are added to the opponent, with flags for key rebounders, foul-drawing defenders and elite perimeter defenders.
-   - Third-game-in-four-nights status is displayed as a fatigue signal; no numeric point effect is invented.
-   - +1.5 points when the crew is top-quartile for fouls or free throws and the two teams' combined recent free-throw tendency is at/above league average.
-   - −1.5 points for a divisional rivalry.
-   - +3 points for Denver or Salt Lake City.
-   - Add separately supplied game-script, garbage-time and late-foul point estimates.
+6. Keep injury, referee, fatigue, travel, game-script and market signals separate from the scoring baseline unless a numerical coefficient has been historically validated. User-entered role/game-script estimates remain clearly identified as estimates.
+7. Numerical experimental coefficients (B2B pace, elite-defence pace, defensive-anchor impact, referee impact, altitude and supplemental rivalry) are now zero by default. They remain adjustable for controlled research but must not be treated as validated effects.
 7. Display travel, first-half travel, projected margin/blowout risk, and late-foul signals.
 8. Detect reverse line movement only when public ticket shares and a genuine opening/current line pair are supplied. Current Odds API lines and prices never change the scoring projection.
 
 ## Starting assumptions
 
-The numeric modifiers are the starting values stated in the supplied research, not validated historical coefficients. The app exposes them in the sidebar. Missing values remain UNKNOWN and generate data-quality warnings. Do not duplicate the same absence in both the defensive-anchor and role-player point adjustments.
+The numeric modifiers are hypotheses, not validated coefficients. They are disabled (zero) by default in the app. Do not enable them for production-quality predictions until walk-forward historical testing demonstrates incremental value. Missing values remain UNKNOWN and generate data-quality warnings. Do not duplicate the same absence in both the defensive-anchor and role-player point adjustments.
 
 ## Verification boundary
 
