@@ -213,18 +213,32 @@ with tab_model:
                     "Odds_API_Bookmakers", "Odds_API_Event_ID",
                 ]
                 st.dataframe(result[provenance_cols], use_container_width=True, hide_index=True)
-                st.subheader("Factor-by-factor calculation")
+                st.subheader("Six-factor audit — inputs, status and points")
+                st.caption(
+                    "Factor 1 is the pace/efficiency baseline before the separate back-to-back pace effect. "
+                    "Factor 4 shows that fatigue effect in points. Factor 6 is market-only and always contributes "
+                    "zero points to the scoring projection. INCOMPLETE means required evidence is missing; it does "
+                    "not mean the factor was measured and found to have no effect."
+                )
                 factor_cols = [
-                    "Game_ID", "Pace_Base", "Pace_Adjustment_Pct", "Projected_Possessions",
-                    "Home_Projected_Efficiency", "Away_Projected_Efficiency",
-                    "Home_Base_Points", "Away_Base_Points", "Home_Context_Points_Adjustment",
-                    "Away_Context_Points_Adjustment", "Baseline_Total",
-                    "Defensive_Anchor_Adjustment", "Referee_Adjustment",
-                    "Rivalry_Adjustment", "Altitude_Adjustment", "Game_Script_Adjustment",
-                    "Role_Player_Absence_Adjustment", "Garbage_Time_Adjustment",
-                    "Late_Foul_Adjustment", "Total_Adjustment", "Projected_Total",
+                    "Game_ID",
+                    "Factor_1_Status", "Factor_1_Inputs", "Factor_1_Points_Contribution",
+                    "Factor_2_Status", "Factor_2_Inputs", "Factor_2_Points_Adjustment",
+                    "Factor_3_Status", "Factor_3_Inputs", "Factor_3_Points_Adjustment",
+                    "Factor_4_Status", "Factor_4_Inputs", "Factor_4_Points_Adjustment",
+                    "Factor_5_Status", "Factor_5_Inputs", "Factor_5_Points_Adjustment",
+                    "Factor_6_Status", "Factor_6_Inputs", "Factor_6_Points_Adjustment",
+                    "Unadjusted_Base_Total", "Fatigue_Pace_Points_Adjustment",
+                    "Baseline_Total", "Total_Adjustment", "Projected_Total",
+                    "Factor_Reconciliation_Total",
                 ]
                 st.dataframe(result[factor_cols].round(3), use_container_width=True, hide_index=True)
+                st.caption(
+                    "Reconciliation check: Unadjusted_Base_Total + all factor point adjustments = "
+                    "Factor_Reconciliation_Total, which should equal Projected_Total. "
+                    "A Factor 6 adjustment of 0.00 is intentional: market information is not allowed "
+                    "to change the model's basketball score estimate."
+                )
                 st.subheader("Situational and market signals")
                 signal_cols = [
                     "Game_ID", "Projected_Margin", "Blowout_Risk", "Three_Games_In_Four_Nights",
