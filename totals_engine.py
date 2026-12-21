@@ -38,6 +38,11 @@ OPTIONAL_DEFAULTS = {
     "Ref_Crew": "",
     "Ref_Avg_Fouls": np.nan,
     "League_Ref_Foul_P75": np.nan,
+    "Ref_Avg_FTA": np.nan,
+    "League_Ref_FTA_P75": np.nan,
+    "Home_FTA_per100_Recent": np.nan,
+    "Away_FTA_per100_Recent": np.nan,
+    "League_FTA_per100_Avg": np.nan,
     "Injury_Observed_At": pd.NaT,
     "Ref_Observed_At": pd.NaT,
     "Market_Observed_At": pd.NaT,
@@ -71,7 +76,9 @@ BOOL_COLS = [
 NUMERIC_COLS = [
     "Home_Pace", "Away_Pace", "Home_ORtg_Recent", "Away_ORtg_Recent",
     "Home_DRtg_Recent", "Away_DRtg_Recent", "Ref_Avg_Fouls",
-    "League_Ref_Foul_P75", "Expected_Game_Script_Pts", "Garbage_Time_Adjustment_Pts",
+    "League_Ref_Foul_P75", "Ref_Avg_FTA", "League_Ref_FTA_P75",
+    "Home_FTA_per100_Recent", "Away_FTA_per100_Recent", "League_FTA_per100_Avg",
+    "Expected_Game_Script_Pts", "Garbage_Time_Adjustment_Pts",
     "Late_Foul_Adjustment_Pts", "Home_Role_Absence_Pts_Impact",
     "Away_Role_Absence_Pts_Impact", "Opening_Total",
     "Current_Total", "Public_Over_Pct", "Public_Under_Pct",
@@ -193,9 +200,15 @@ def project_totals(frame: pd.DataFrame, settings: dict | None = None) -> pd.Data
         anchor_away_pts = cfg["anchor_out_points"] if g.Home_Defensive_Anchor_Out is True else 0.0
         anchor_adj = anchor_home_pts + anchor_away_pts
 
-        referee_known = pd.notna(g.Ref_Avg_Fouls) and pd.notna(g.League_Ref_Foul_P75)
-        referee_top = bool(referee_known and g.Ref_Avg_Fouls >= g.League_Ref_Foul_P75)
-        referee_adj = cfg["referee_top_quartile_points"] if referee_top else 0.0
+        referee_foul_known = pd.notna(g.Ref_Avg_Fouls) and pd.notna(g.League_Ref_Foul_P75)
+        referee_fta_known = pd.notna(g.Ref_Avg_FTA) and pd.notna(g.League_Ref_FTA_P75)
+        referee_top = bool((referee_foul_known and g.Ref_Avg_Fouls >= g.League_Ref_Foul_P75) or
+                           (referee_fta_known and g.Ref_Avg_FTA >= g.League_Ref_FTA_P75))
+        team_ft_known = all(pd.notna(v) for v in [g.Home_FTA_per100_Recent, g.Away_FTA_per100_Recent, g.League_FTA_per100_Avg])
+        teams_draw_fouls_high = bool(team_ft_known and
+            (g.Home_FTA_per100_Recent + g.Away_FTA_per100_Recent) / 2.0 >= g.League_FTA_per100_Avg)
+        referee_known = (referee_foul_known or referee_fta_known) and team_ft_known
+        referee_adj = cfg["referee_top_quartile_points"] if referee_top and teams_draw_fouls_high else 0.0
 
         rivalry_known = g.Divisional_Rivalry is not None
         rivalry_adj = cfg["rivalry_points"] if g.Divisional_Rivalry is True else 0.0
@@ -306,7 +319,7 @@ def project_totals(frame: pd.DataFrame, settings: dict | None = None) -> pd.Data
         if any(flag is True for flag in role_flags) and not (home_role_impact_known or away_role_impact_known):
             quality.append("role-player injury impact estimate missing")
         if g.Home_3in4 is None or g.Away_3in4 is None: quality.append("3-in-4 fatigue status incomplete")
-        if not referee_known: quality.append("referee data incomplete")
+        if not referee_known: quality.append("referee crew and team free-throw tendency data incomplete")
         if not rivalry_known: quality.append("rivalry status unknown")
         if not altitude_known: quality.append("venue unknown")
         if not game_script_known: quality.append("game-script points not supplied")
@@ -369,6 +382,8 @@ def template_frame() -> pd.DataFrame:
         "Home_3in4": "", "Away_3in4": "",
         "Home_Role_Absence_Pts_Impact": "", "Away_Role_Absence_Pts_Impact": "",
         "Ref_Crew": "", "Ref_Avg_Fouls": "", "League_Ref_Foul_P75": "",
+        "Ref_Avg_FTA": "", "League_Ref_FTA_P75": "",
+        "Home_FTA_per100_Recent": "", "Away_FTA_per100_Recent": "", "League_FTA_per100_Avg": "",
         "Injury_Observed_At": "", "Ref_Observed_At": "", "Market_Observed_At": "",
         "Divisional_Rivalry": "", "Venue": "",
         "East_to_West_Travel": "", "First_Half_Travel_Spot": "",
