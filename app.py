@@ -86,7 +86,7 @@ with tab_method:
     st.subheader("Interpretation")
     st.warning(
         "The point modifiers are the explicit starting assumptions in the supplied research, not "
-        "historically validated coefficients. A forecast with missing inputs carries data-quality warnings."
+        "historically validated coefficients. A forecast with missing inputs carries data-quality warnings. Do not duplicate the same player absence in both the defensive-anchor and role-player point adjustments."
     )
 
 with tab_model:
