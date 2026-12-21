@@ -434,7 +434,8 @@ def fetch_live_games(game_date: date | str) -> tuple[pd.DataFrame, dict[str, Any
     if not referee_cache:
         unavailable_inputs.insert(1, "Referee history is unavailable unless SPORTQUANTA_API_TOKEN is configured with the paid NBA stats entitlement; where loaded, values are the mean of matched officials’ season rates, not a game-level crew average.")
     meta = {
-        "provider": "DunkAPI + The Odds API",\n        "odds_api": odds_api_meta,
+        "provider": "DunkAPI + The Odds API",
+        "odds_api": odds_api_meta,
         "game_date": day,
         "fetched_at_utc": fetched_at,
         "games_returned": len(frame),
