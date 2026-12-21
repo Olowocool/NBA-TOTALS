@@ -81,6 +81,8 @@ with tab_method:
         "the total rises. This is a market signal, not proof of who placed the money. Market data never "
         "changes the model's projected total."
     )
+    st.subheader("Odds and vig")
+    st.write("When American Over and Under odds are supplied, the app calculates each side's break-even probability and the combined market overround. Odds remain evaluation-only and do not enter the total projection.")
     st.subheader("Interpretation")
     st.warning(
         "The point modifiers are the explicit starting assumptions in the supplied research, not "
@@ -99,6 +101,7 @@ with tab_model:
                 "Game_Date", "Away_Team", "Home_Team", "Projected_Possessions",
                 "Baseline_Total", "Total_Adjustment", "Projected_Total",
                 "Current_Total", "Model_Market_Difference", "Market_Lean",
+                "Over_Breakeven_Pct", "Under_Breakeven_Pct", "Market_Overround_Pct",
             ]
             st.dataframe(
                 result[display_cols].round(2),
