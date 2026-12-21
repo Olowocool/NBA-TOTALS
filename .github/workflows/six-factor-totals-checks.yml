@@ -1,0 +1,24 @@
+name: Six-factor totals checks
+
+on:
+  push:
+    branches:
+      - research/six-factor-totals
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pytest
+      - name: Compile application and engine
+        run: python -m py_compile app.py totals_engine.py
+      - name: Run calculation tests
+        run: pytest -q
