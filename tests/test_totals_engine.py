@@ -108,3 +108,12 @@ def test_american_odds_break_even_and_overround():
     assert result.loc[0, "Over_Breakeven_Pct"] == pytest.approx(52.38095238)
     assert result.loc[0, "Under_Breakeven_Pct"] == pytest.approx(52.38095238)
     assert result.loc[0, "Market_Overround_Pct"] == pytest.approx(4.76190476)
+
+def test_three_in_four_and_east_to_west_emit_over_leans():
+    game = base_game(
+        Home_3in4="TRUE", Away_3in4="FALSE",
+        East_to_West_Travel="TRUE", First_Half_Travel_Spot="TRUE",
+    )
+    result = project_totals(game)
+    assert result.loc[0, "Fatigue_Over_Lean"] == "OVER LEAN: 3 GAMES IN 4 NIGHTS"
+    assert result.loc[0, "First_Half_Travel_Lean"] == "1H OVER LEAN: EAST-TO-WEST TRAVEL SPOT"
