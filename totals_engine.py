@@ -108,7 +108,7 @@ def prepare_games(frame: pd.DataFrame) -> pd.DataFrame:
             bad.append(c)
     if bad:
         raise ValueError("Required pace/efficiency values must be positive numbers: " + ", ".join(bad))
-    for c in ["Public_Over_Pct", "Public_Under_Pct"]:
+    for c in ["Public_Over_Pct", "Public_Under_Pct", "Public_Over_Money_Pct", "Public_Under_Money_Pct"]:
         invalid = df[c].notna() & ~df[c].between(0, 100)
         if invalid.any():
             raise ValueError(f"{c} must be expressed as a percentage from 0 to 100.")
@@ -259,6 +259,8 @@ def project_totals(frame: pd.DataFrame, settings: dict | None = None) -> pd.Data
         if not late_foul_points_known: quality.append("late-foul points not supplied")
         if pd.isna(g.Opening_Total) or pd.isna(g.Current_Total) or public_side == "UNKNOWN":
             quality.append("RLM data incomplete")
+        if pd.isna(g.Public_Over_Money_Pct) or pd.isna(g.Public_Under_Money_Pct):
+            quality.append("public money-share data incomplete")
         rows.append({
             "Game_ID": g.Game_ID, "Game_Date": g.Game_Date, "Home_Team": g.Home_Team,
             "Away_Team": g.Away_Team, "Projected_Possessions": projected_possessions,
