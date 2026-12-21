@@ -50,9 +50,10 @@ with tab_inputs:
     )
     live_date = st.date_input("NBA game date (US Eastern)", value=datetime.now(ZoneInfo("America/New_York")).date(), key="live_game_date")
     st.caption(
-        "Estimated DunkAPI usage: 24 credits + 5 credits per scheduled game "
-        "(schedule 2, injuries 2, team stats 5, travel 5, daily odds 10, officials 5 per game). "
-        "The estimate is shown before any request; no credits are used until you press Fetch."
+        "Estimated DunkAPI usage: 14 credits + 5 credits per scheduled game "
+        "(schedule 2, injuries 2, team stats 5, travel 5, officials 5 per game). "
+        "The DunkAPI odds request has been removed; The Odds API is queried only when ODDS_API_KEY is configured. "
+        "No provider request is made until you press Fetch."
     )
     if st.button("Fetch live NBA slate", type="primary"):
         try:
