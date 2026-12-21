@@ -61,7 +61,7 @@ Recent ORtg/DRtg should be calculated over the last 5–10 completed games befor
 | `Public_Over_Money_Pct`, `Public_Under_Money_Pct` | Public money percentages, 0–100; compared with ticket share as a separate market signal |
 | `Over_Odds`, `Under_Odds` | Optional American odds used to calculate break-even probabilities and market overround |
 
-Boolean inputs accept TRUE/FALSE or YES/NO. Core statistics require a UTC observation timestamp strictly before tip-off. Any supplied injury, referee or market observation timestamp is also checked against tip-off. Blank optional fields remain UNKNOWN and generate data-quality warnings.
+The role-player point-impact fields are additional to the fixed defensive-anchor adjustment; do not count the same absence in both fields. Boolean inputs accept TRUE/FALSE or YES/NO. Core statistics require a UTC observation timestamp strictly before tip-off. Any supplied injury, referee or market observation timestamp is also checked against tip-off. Blank optional fields remain UNKNOWN and generate data-quality warnings.
 
 ## Implemented calculation
 
