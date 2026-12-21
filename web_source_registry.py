@@ -64,6 +64,67 @@ SOURCE_REGISTRY: Dict[str, SourceSpec] = {
         status="REVIEW_REQUIRED",
         max_age_minutes=1440,
     ),
+    "fineprint_player_roles": SourceSpec(
+        source_id="fineprint_player_roles",
+        factor=2,
+        name="Fine Print Analytics player-role and injury API",
+        url="https://fineprintanalytics.com/api",
+        licence_note=(
+            "The provider's API terms state that the no-key direct endpoint is for trying "
+            "the service and personal use; commercial products require a paid RapidAPI plan. "
+            "The provider describes upstream NBA box-score and injury-report inputs, but "
+            "upstream rights and explicit betting-model use still require written confirmation."
+        ),
+        status="REVIEW_REQUIRED_COMMERCIAL_PLAN_AND_UPSTREAM_RIGHTS",
+        max_age_minutes=60,
+    ),
+    "sportstatsapi_nba": SourceSpec(
+        source_id="sportstatsapi_nba",
+        factor=1,
+        name="SportStatsAPI licensed NBA data feed",
+        url="https://sportstatsapi.com/nba-api/",
+        licence_note=(
+            "The free tier is explicitly non-commercial and limited to schedule/results/"
+            "standings; box scores, play-by-play, player stats and injuries require a paid "
+            "plan. Paid-plan commercial terms and upstream scope must be reviewed before use."
+        ),
+        status="PAID_OPTIONAL_REVIEW_REQUIRED",
+    ),
+    "dunkapi_nba": SourceSpec(
+        source_id="dunkapi_nba",
+        factor=1,
+        name="DunkAPI NBA data",
+        url="https://dunkapi.com/",
+        licence_note=(
+            "Provider states use inside the user's own product or model is permitted within "
+            "its terms, but calls consume credits. Disabled here until the user explicitly "
+            "authorizes a defined credit budget; no calls are made by this registry."
+        ),
+        status="PAID_OPTIONAL_USER_APPROVAL_REQUIRED",
+    ),
+    "sportsdataio_betting_splits": SourceSpec(
+        source_id="sportsdataio_betting_splits",
+        factor=6,
+        name="SportsDataIO historical odds and betting splits",
+        url="https://sportsdata.io/",
+        licence_note=(
+            "Potential licensed source for line movement and betting splits. Subscription, "
+            "permitted betting-model use, historical coverage, and exact ticket/handle fields "
+            "must be confirmed in a written plan before ingestion."
+        ),
+        status="PAID_OPTIONAL_REVIEW_REQUIRED",
+    ),
+    "sportradar_nba": SourceSpec(
+        source_id="sportradar_nba",
+        factor=1,
+        name="Sportradar official NBA data",
+        url="https://developer.sportradar.com/basketball/reference/nba-overview",
+        licence_note=(
+            "Official NBA data provider; authenticated feed and commercial contract required. "
+            "Not a free public-web source and no contract or user approval is recorded."
+        ),
+        status="PAID_OPTIONAL_USER_APPROVAL_REQUIRED",
+    ),
     "historical_odds_api": SourceSpec(
         source_id="historical_odds_api",
         factor=6,
