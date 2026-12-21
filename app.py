@@ -69,7 +69,7 @@ with tab_method:
         "- **Pace:** average team pace, reduced for supplied back-to-back and elite-defence flags.\n"
         "- **Efficiency:** recent offensive rating is paired with the opponent's recent defensive rating.\n"
         "- **Player availability:** captures defensive anchors, key rebounders, foul-drawing defenders and elite perimeter defenders. The role-absence point impact is supplied separately and added to the opponent; it is not guessed from a player name alone.\n"
-        "- **Referees:** adds the configured adjustment when crew average fouls meet/exceed the supplied league 75th percentile.\n"
+        "- **Referees:** checks crew foul and free-throw rates against league 75th-percentile thresholds, then cross-references both teams' recent free-throw attempt rates against the league average before applying the adjustment.\n"
         "- **Rivalry / altitude:** applies the configured divisional and Denver/Salt Lake adjustments.\n"
         "- **Game script / garbage time / late fouling:** accepts separate, explicitly supplied points adjustments; it does not invent one. Projected margin flags potential blowout risk, while late-foul risk is separately displayed.\n"
         "- **Fatigue / travel:** displays back-to-back, 3-games-in-4-nights, East-to-West and first-half travel signals. No unsupported full-game travel point adjustment is assumed."
@@ -118,6 +118,8 @@ with tab_model:
             provenance_cols = [
                 "Game_ID", "Home_Absent_Player_Names", "Home_Absent_Role_Notes",
                 "Away_Absent_Player_Names", "Away_Absent_Role_Notes", "Ref_Crew",
+                "Ref_Avg_Fouls", "Ref_Avg_FTA", "Home_FTA_per100_Recent",
+                "Away_FTA_per100_Recent", "League_FTA_per100_Avg",
                 "Stats_Observed_At", "Injury_Observed_At", "Ref_Observed_At", "Market_Observed_At",
             ]
             st.dataframe(result[provenance_cols], use_container_width=True, hide_index=True)
