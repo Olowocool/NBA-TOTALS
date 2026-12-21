@@ -188,7 +188,7 @@ def test_six_factor_audit_reconciles_every_known_contribution():
         Ref_Crew="Crew A", Ref_Avg_Fouls=22, League_Ref_Foul_P75=20,
         Ref_Avg_FTA=44, League_Ref_FTA_P75=42,
         Home_FTA_per100_Recent=25, Away_FTA_per100_Recent=24, League_FTA_per100_Avg=22,
-        Divisional_Rivalry="FALSE", Venue="Denver",
+        Divisional_Rivalry="TRUE", Venue="Denver",
         East_to_West_Travel="FALSE", First_Half_Travel_Spot="FALSE",
         Expected_Game_Script_Pts=0.0, Garbage_Time_Adjustment_Pts=0.0,
         Late_Foul_Risk="FALSE",
@@ -205,4 +205,5 @@ def test_six_factor_audit_reconciles_every_known_contribution():
     assert row["Fatigue_Pace_Points_Adjustment"] < 0
     assert row["Factor_3_Points_Adjustment"] == pytest.approx(1.5)
     assert row["Factor_6_Points_Adjustment"] == 0.0
+    assert row["Supplemental_Rivalry_Adjustment"] == pytest.approx(-1.5)
     assert row["Factor_Reconciliation_Total"] == pytest.approx(row["Projected_Total"])
