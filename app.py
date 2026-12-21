@@ -61,7 +61,8 @@ with tab_inputs:
             st.session_state["live_meta"] = live_meta
             st.success(
                 f"Fetched {live_meta['games_returned']} scheduled games. "
-                f"Estimated request cost: {live_meta['estimated_credits']} credits."
+                f"Estimated DunkAPI request cost: {live_meta['estimated_credits']} credits. " +
+            f"The Odds API requests used: {live_meta.get('odds_api', {}).get('requests_used', 'not reported')}."
             )
         except LiveDataError as exc:
             st.error(str(exc))
@@ -77,6 +78,12 @@ with tab_inputs:
             f"Credits remaining: {live_meta.get('credits_remaining', 'not supplied')}"
         )
         st.dataframe(st.session_state["live_games"], use_container_width=True, hide_index=True)
+        odds_meta = live_meta.get("odds_api", {})
+        if odds_meta:
+            st.caption(
+                f"Odds source: The Odds API · games with totals: {odds_meta.get('games_with_totals', 0)} · "
+                f"requests remaining: {odds_meta.get('requests_remaining', 'not reported')}"
+            )
         for feed, error in live_meta.get("feed_errors", {}).items():
             st.warning(f"{feed} feed did not return data: {error}")
         for season, error in live_meta.get("referee_feed_errors", {}).items():
@@ -181,7 +188,7 @@ with tab_model:
                 display_cols = [
                     "Game_Date", "Tipoff_UTC", "Away_Team", "Home_Team", "Projected_Possessions",
                     "Baseline_Total", "Total_Adjustment", "Projected_Total",
-                    "Current_Total", "Model_Market_Difference", "Market_Lean",
+                    "Current_Total", "Odds_API_Bookmaker_Count", "Model_Market_Difference", "Market_Lean",
                     "Over_Breakeven_Pct", "Under_Breakeven_Pct", "Market_Overround_Pct",
                 ]
                 st.dataframe(result[display_cols].round(2), use_container_width=True, hide_index=True)
@@ -200,6 +207,7 @@ with tab_model:
                     "Ref_Stats_Method", "Home_FTA_per100_Recent",
                     "Away_FTA_per100_Recent", "League_FTA_per100_Avg",
                     "Stats_Observed_At", "Injury_Observed_At", "Ref_Observed_At", "Market_Observed_At",
+                    "Odds_API_Bookmakers", "Odds_API_Event_ID",
                 ]
                 st.dataframe(result[provenance_cols], use_container_width=True, hide_index=True)
                 st.subheader("Factor-by-factor calculation")
