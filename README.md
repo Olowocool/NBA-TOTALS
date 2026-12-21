@@ -67,9 +67,9 @@ Recent ORtg/DRtg are sourced from the last 10 completed games before the selecte
 4. Away expected efficiency = average of away recent ORtg and home recent DRtg.
 5. Base total = projected possessions × (home expected efficiency + away expected efficiency) / 100.
 6. Keep injury, referee, fatigue, travel, game-script and market signals separate from the scoring baseline unless a numerical coefficient has been historically validated. User-entered role/game-script estimates remain clearly identified as estimates.
-7. Numerical experimental coefficients (B2B pace, elite-defence pace, defensive-anchor impact, referee impact, altitude and supplemental rivalry) are now zero by default. They remain adjustable for controlled research but must not be treated as validated effects.
 7. Display travel, first-half travel, projected margin/blowout risk, and late-foul signals.
-8. Detect reverse line movement only when public ticket shares and a genuine opening/current line pair are supplied. Current Odds API lines and prices never change the scoring projection.
+8. Detect reverse line movement only when public ticket shares and a genuine opening/current line pair are supplied.
+9. Numerical experimental coefficients (B2B pace, elite-defence pace, defensive-anchor impact, referee impact, altitude and supplemental rivalry) are zero by default. They remain adjustable for controlled research but must not be treated as validated effects. Current Odds API lines and prices never change the scoring projection.
 
 ## Starting assumptions
 
