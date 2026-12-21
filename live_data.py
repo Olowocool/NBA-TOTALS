@@ -111,8 +111,9 @@ class DunkAPIClient:
 def estimate_refresh_credits(game_count: int) -> int:
     """Known DunkAPI credit estimate; one officials lookup per scheduled game."""
     # schedule 2 + injury report 2 + team stats 5 + slate travel 5 +
-    # date odds 10 + one officials assignment lookup (5) per game.
-    return 24 + (5 * max(0, int(game_count)))
+    # No DunkAPI odds request: current totals are supplied by The Odds API.
+    # schedule 2 + injuries 2 + team stats 5 + travel 5; officials 5 per game.
+    return 14 + (5 * max(0, int(game_count)))
 
 
 def _team_code(game_side: dict[str, Any]) -> str:
