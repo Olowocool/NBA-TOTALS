@@ -168,12 +168,14 @@ def _implied_probability(american_odds):
 def project_totals(frame: pd.DataFrame, settings: dict | None = None) -> pd.DataFrame:
     """Return one transparent calculation row per scheduled game."""
     cfg = {
-        "b2b_pace_reduction_pct": 1.5,
-        "elite_defense_pace_reduction_pct": 1.0,
-        "anchor_out_points": 1.5,
-        "referee_top_quartile_points": 1.5,
-        "rivalry_points": -1.5,
-        "altitude_points": 3.0,
+        # Unvalidated coefficients are OFF by default. Keep the inputs/signals visible;
+        # only activate a coefficient after a documented historical validation.
+        "b2b_pace_reduction_pct": 0.0,
+        "elite_defense_pace_reduction_pct": 0.0,
+        "anchor_out_points": 0.0,
+        "referee_top_quartile_points": 0.0,
+        "rivalry_points": 0.0,
+        "altitude_points": 0.0,
         "rlm_public_threshold_pct": 75.0,
         "blowout_margin_threshold": 15.0,
     }
@@ -262,21 +264,31 @@ def project_totals(frame: pd.DataFrame, settings: dict | None = None) -> pd.Data
         factor3_any_data = referee_foul_known or referee_fta_known or any(pd.notna(v) for v in [
             g.Home_FTA_per100_Recent, g.Away_FTA_per100_Recent, g.League_FTA_per100_Avg
         ])
-        factor3_status = "COMPLETE" if factor3_complete else ("PARTIAL" if factor3_any_data else "INCOMPLETE")
-        factor4_complete = (b2b_known and g.Home_3in4 is not None and g.Away_3in4 is not None
-                            and g.East_to_West_Travel is not None and g.First_Half_Travel_Spot is not None
-                            and altitude_known)
-        factor4_any_data = (b2b_known or g.Home_3in4 is not None or g.Away_3in4 is not None
-                            or g.East_to_West_Travel is not None or g.First_Half_Travel_Spot is not None
-                            or altitude_known)
-        factor4_status = "COMPLETE" if factor4_complete else ("PARTIAL" if factor4_any_data else "INCOMPLETE")
+        # The connected referee source supplies individual season averages, not
+        # historical crew-game rates. Even complete field coverage is a proxy.
+        factor3_status = "PARTIAL" if factor3_any_data else "INCOMPLETE"
+        factor4_any_data = (
+            b2b_known or g.Home_3in4 is not None or g.Away_3in4 is not None
+            or pd.notna(g.Home_Travel_Miles) or pd.notna(g.Away_Travel_Miles)
+            or pd.notna(g.Home_Time_Zone_Shift_Hours) or pd.notna(g.Away_Time_Zone_Shift_Hours)
+            or g.East_to_West_Travel is not None or g.First_Half_Travel_Spot is not None
+            or altitude_known
+        )
+        # A venue name alone does not verify altitude exposure; 3-in-4 and
+        # per-team travel observations must also be present before this factor
+        # could be marked complete. Until a source-backed altitude dataset is
+        # connected, this remains PARTIAL when any fatigue/travel inputs exist.
+        factor4_status = "PARTIAL" if factor4_any_data else "INCOMPLETE"
         late_foul_known = (g.Late_Foul_Risk is False) or late_foul_points_known
-        factor5_complete = game_script_known and garbage_time_known and late_foul_known
-        factor5_status = "COMPLETE" if factor5_complete else ("PARTIAL" if game_script_known or garbage_time_known or late_foul_points_known else "INCOMPLETE")
+        factor5_any_data = game_script_known or garbage_time_known or late_foul_points_known or g.Late_Foul_Risk is not None
+        # No automated, validated game-script/late-foul feed is connected yet.
+        factor5_status = "PARTIAL" if factor5_any_data else "INCOMPLETE"
         rlm_core_known = (pd.notna(g.Opening_Total) and pd.notna(g.Current_Total)
                           and pd.notna(g.Public_Over_Pct) and pd.notna(g.Public_Under_Pct))
         rlm_money_known = pd.notna(g.Public_Over_Money_Pct) and pd.notna(g.Public_Under_Money_Pct)
-        factor6_status = "COMPLETE" if (rlm_core_known and rlm_money_known) else ("PARTIAL" if rlm_core_known else "INCOMPLETE")
+        # The Odds API current-line feed is not a public-splits feed, and live
+        # opening-line provenance is not yet captured. Never call this complete.
+        factor6_status = "PARTIAL" if (rlm_core_known or rlm_money_known or pd.notna(g.Current_Total)) else "INCOMPLETE"
 
         total_adjustment = (fatigue_pace_adj + anchor_adj + referee_adj + rivalry_adj + altitude_adj +
                             game_script_adj + garbage_time_adj + late_foul_adj + role_absence_adj)
