@@ -13,12 +13,13 @@ st.caption("Possessions × efficiency, role-aware defence, referees, fatigue, ga
 
 with st.sidebar:
     st.header("Research parameters")
-    b2b_pct = st.number_input("Pace reduction: back-to-back (%)", 0.0, 5.0, 1.5, 0.25)
-    defense_pct = st.number_input("Pace reduction: elite defence (%)", 0.0, 5.0, 1.0, 0.25)
-    anchor_pts = st.number_input("Points added per opposing defensive anchor absence", 0.0, 5.0, 1.5, 0.25)
-    ref_pts = st.number_input("Points added for top-quartile referee crew", 0.0, 5.0, 1.5, 0.25)
-    rivalry_pts = st.number_input("Divisional-rivalry adjustment (points)", -5.0, 0.0, -1.5, 0.25)
-    altitude_pts = st.number_input("Denver / Salt Lake altitude adjustment (points)", 0.0, 6.0, 3.0, 0.5)
+    st.caption("Unvalidated point/pace coefficients are disabled by default. Keep them at zero until historical testing supports them.")
+    b2b_pct = st.number_input("Experimental B2B pace reduction (%) — default OFF", 0.0, 5.0, 0.0, 0.25)
+    defense_pct = st.number_input("Experimental elite-defence pace reduction (%) — default OFF", 0.0, 5.0, 0.0, 0.25)
+    anchor_pts = st.number_input("Experimental defensive-anchor impact (points) — default OFF", 0.0, 5.0, 0.0, 0.25)
+    ref_pts = st.number_input("Experimental referee impact (points) — default OFF", 0.0, 5.0, 0.0, 0.25)
+    rivalry_pts = st.number_input("Supplemental rivalry adjustment (points) — default OFF", -5.0, 0.0, 0.0, 0.25)
+    altitude_pts = st.number_input("Experimental Denver / Salt Lake impact (points) — default OFF", 0.0, 6.0, 0.0, 0.5)
     public_pct = st.number_input("Public-bet share threshold for RLM (%)", 50.0, 100.0, 75.0, 1.0)
     blowout_margin = st.number_input("High blowout-risk margin threshold", 8.0, 30.0, 15.0, 1.0)
 
@@ -34,10 +35,10 @@ settings = {
 }
 
 st.markdown(
-    "**Core calculation:** average team pace and recent opponent-adjusted efficiency create the baseline. "
-    "Back-to-back pace, injuries, referee, altitude and supplied game-script adjustments are then shown "
-    "separately in the factor audit. Current market totals and reverse-line-movement signals never change "
-    "the basketball scoring projection."
+    "**Core calculation:** average team pace and recent efficiency create the baseline. "
+    "Unvalidated numerical modifiers are OFF by default; injuries, referee, fatigue, game-script and market "
+    "evidence remain visible as signals or partial inputs. Current market totals and reverse-line-movement "
+    "signals never change the basketball scoring projection."
 )
 
 tab_model, tab_method, tab_inputs = st.tabs(["Predictions", "Calculation & signals", "Live data & CSV"])
