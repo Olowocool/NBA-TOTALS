@@ -143,3 +143,12 @@ def test_injury_and_referee_timestamps_are_preserved():
     assert result.loc[0, "Ref_Crew"] == "Crew A"
     assert "injury observation timestamp missing" not in result.loc[0, "Data_Quality_Warnings"]
     assert "referee observation timestamp missing" not in result.loc[0, "Data_Quality_Warnings"]
+
+def test_b2b_favourite_reduces_blowout_risk_signal():
+    game = base_game(
+        Home_ORtg_Recent=130, Away_DRtg_Recent=130,
+        Away_ORtg_Recent=90, Home_DRtg_Recent=90,
+        Home_B2B="TRUE", Away_B2B="FALSE",
+    )
+    result = project_totals(game)
+    assert result.loc[0, "Blowout_Risk"] == "REDUCED: HOME FAVOURITE ON B2B"
