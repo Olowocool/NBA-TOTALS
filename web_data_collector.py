@@ -53,9 +53,9 @@ def fetch_registered_source(
     are accepted. The caller is responsible for parsing the returned bytes and
     preserving the retrieval metadata alongside derived observations.
     """
-    spec = assert_source_fetchable(source_id)
     if max_bytes <= 0:
         raise ValueError("max_bytes must be positive")
+    spec = assert_source_fetchable(source_id)
 
     client = session or requests
     try:
