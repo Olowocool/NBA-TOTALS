@@ -44,7 +44,7 @@ Recent ORtg/DRtg should be calculated over the last 5–10 completed games befor
 | `Late_Foul_Risk` | Late intentional-foul risk flag |
 | `Late_Foul_Adjustment_Pts` | Explicit supplied late-foul points adjustment |
 | `Opening_Total`, `Current_Total` | Opening and current market totals |
-| `Public_Over_Pct`, `Public_Under_Pct` | Public ticket/bet percentages, 0–100 |\n| `Public_Over_Money_Pct`, `Public_Under_Money_Pct` | Public money percentages, 0–100; compared with ticket share as a separate market signal |
+| `Public_Over_Pct`, `Public_Under_Pct` | Public ticket/bet percentages, 0–100 |\n| `Public_Over_Money_Pct`, `Public_Under_Money_Pct` | Public money percentages, 0–100; compared with ticket share as a separate market signal |\n| `Over_Odds`, `Under_Odds` | Optional American odds used to calculate break-even probabilities and market overround |
 
 Boolean inputs accept TRUE/FALSE or YES/NO. Blank optional fields remain UNKNOWN and generate data-quality warnings.
 
@@ -64,7 +64,7 @@ Boolean inputs accept TRUE/FALSE or YES/NO. Blank optional fields remain UNKNOWN
 7. Display travel, first-half travel, projected margin/blowout risk, and late-foul signals.
 8. Detect reverse line movement from public ticket share versus opening/current total movement, and compare ticket share with money share.
 
-Market totals and public percentages are used only for market comparison and reverse-line-movement signals. They are never used in the scoring projection.
+Market totals, public percentages and odds are used only for market comparison, reverse-line-movement signals, break-even probabilities and overround. They are never used in the scoring projection.
 
 ## Starting assumptions
 
