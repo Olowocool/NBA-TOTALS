@@ -59,11 +59,10 @@ with tab_inputs:
     st.divider()
     st.subheader("Fetch a live NBA slate")
     st.write(
-        "Live data is fetched only when you press the button. The app uses DunkAPI for the "
-        "schedule, recent team pace/efficiency, injury report, rest/travel context and referee "
-        "assignments from DunkAPI, plus current totals from The Odds API when ODDS_API_KEY "
-        "is configured. If SPORTQUANTA_API_TOKEN is configured, one historical referee request "
-        "is made per season. No background polling is performed."
+        "The public-web registry is currently in evaluation mode; no external public-web feed is approved for automated betting-model ingestion. "
+        "The separate live adapter still uses DunkAPI and, when configured, The Odds API and SportQuanta. "
+        "Those paid requests now require a separate unchecked-by-default authorization for each fetch. "
+        "No background polling is performed."
     )
     live_date = st.date_input("NBA game date (US Eastern)", value=datetime.now(ZoneInfo("America/New_York")).date(), key="live_game_date")
     st.caption(
@@ -72,20 +71,31 @@ with tab_inputs:
         "The DunkAPI odds request has been removed; The Odds API is queried only when ODDS_API_KEY is configured. "
         "No provider request is made until you press Fetch."
     )
+    authorize_paid_fetch = st.checkbox(
+        "I explicitly authorize paid provider requests for this slate (DunkAPI credits, and any configured Odds API / SportQuanta usage).",
+        value=False,
+        key="authorize_paid_provider_fetch",
+    )
     if st.button("Fetch live NBA slate", type="primary"):
-        try:
-            live_frame, live_meta = fetch_live_games(live_date)
-            st.session_state["live_games"] = live_frame
-            st.session_state["live_meta"] = live_meta
-            st.success(
-                f"Fetched {live_meta['games_returned']} scheduled games. "
-                f"Estimated DunkAPI request cost: {live_meta['estimated_credits']} credits. " +
-            f"The Odds API requests used: {live_meta.get('odds_api', {}).get('requests_used', 'not reported')}."
+        if not authorize_paid_fetch:
+            st.warning(
+                "No request was sent. The current live adapter uses paid providers. "
+                "Tick the authorization box first, or upload a CSV instead."
             )
-        except LiveDataError as exc:
-            st.error(str(exc))
-        except Exception as exc:
-            st.error(f"Live fetch failed: {exc}")
+        else:
+            try:
+                live_frame, live_meta = fetch_live_games(live_date)
+                st.session_state["live_games"] = live_frame
+                st.session_state["live_meta"] = live_meta
+                st.success(
+                    f"Fetched {live_meta['games_returned']} scheduled games. "
+                    f"Estimated DunkAPI request cost: {live_meta['estimated_credits']} credits. "
+                    f"The Odds API requests used: {live_meta.get('odds_api', {}).get('requests_used', 'not reported')}."
+                )
+            except LiveDataError as exc:
+                st.error(str(exc))
+            except Exception as exc:
+                st.error(f"Live fetch failed: {exc}")
 
     if "live_games" in st.session_state:
         live_meta = st.session_state.get("live_meta", {})
