@@ -32,7 +32,12 @@ Recent ORtg/DRtg should be calculated over the last 5–10 completed games befor
 |---|---|
 | `Home_B2B`, `Away_B2B` | Back-to-back status |
 | `Home_Elite_Defense`, `Away_Elite_Defense` | Whether either team is an elite defensive matchup |
-| `Home_Defensive_Anchor_Out`, `Away_Defensive_Anchor_Out` | Pregame defensive-anchor absence |\n| `Home_Key_Rebounder_Out`, `Away_Key_Rebounder_Out` | Key rebounder absence |\n| `Home_Foul_Drawing_Defender_Out`, `Away_Foul_Drawing_Defender_Out` | Absence of defender whose role affects foul-drawing/free-throw opportunities |\n| `Home_Elite_Perimeter_Defender_Out`, `Away_Elite_Perimeter_Defender_Out` | Elite perimeter-defender absence |\n| `Home_Role_Absence_Pts_Impact`, `Away_Role_Absence_Pts_Impact` | Explicit estimated points added to the opponent because that team is missing role players |\n| `Home_3in4`, `Away_3in4` | Third game in four nights flag |
+| `Home_Defensive_Anchor_Out`, `Away_Defensive_Anchor_Out` | Pregame defensive-anchor absence |
+| `Home_Key_Rebounder_Out`, `Away_Key_Rebounder_Out` | Key rebounder absence |
+| `Home_Foul_Drawing_Defender_Out`, `Away_Foul_Drawing_Defender_Out` | Absence of defender whose role affects foul-drawing/free-throw opportunities |
+| `Home_Elite_Perimeter_Defender_Out`, `Away_Elite_Perimeter_Defender_Out` | Elite perimeter-defender absence |
+| `Home_Role_Absence_Pts_Impact`, `Away_Role_Absence_Pts_Impact` | Explicit estimated points added to the opponent because that team is missing role players |
+| `Home_3in4`, `Away_3in4` | Third game in four nights flag |
 | `Ref_Avg_Fouls` | Assigned crew's average fouls called per game |
 | `League_Ref_Foul_P75` | League 75th-percentile crew foul-rate threshold |
 | `Divisional_Rivalry` | Divisional matchup flag |
@@ -44,7 +49,9 @@ Recent ORtg/DRtg should be calculated over the last 5–10 completed games befor
 | `Late_Foul_Risk` | Late intentional-foul risk flag |
 | `Late_Foul_Adjustment_Pts` | Explicit supplied late-foul points adjustment |
 | `Opening_Total`, `Current_Total` | Opening and current market totals |
-| `Public_Over_Pct`, `Public_Under_Pct` | Public ticket/bet percentages, 0–100 |\n| `Public_Over_Money_Pct`, `Public_Under_Money_Pct` | Public money percentages, 0–100; compared with ticket share as a separate market signal |\n| `Over_Odds`, `Under_Odds` | Optional American odds used to calculate break-even probabilities and market overround |
+| `Public_Over_Pct`, `Public_Under_Pct` | Public ticket/bet percentages, 0–100 |
+| `Public_Over_Money_Pct`, `Public_Under_Money_Pct` | Public money percentages, 0–100; compared with ticket share as a separate market signal |
+| `Over_Odds`, `Under_Odds` | Optional American odds used to calculate break-even probabilities and market overround |
 
 Boolean inputs accept TRUE/FALSE or YES/NO. Blank optional fields remain UNKNOWN and generate data-quality warnings.
 
@@ -56,7 +63,9 @@ Boolean inputs accept TRUE/FALSE or YES/NO. Blank optional fields remain UNKNOWN
 4. Away expected efficiency = average of away recent ORtg and home recent DRtg.
 5. Base total = projected possessions × (home expected efficiency + away expected efficiency) / 100.
 6. Apply explicit research modifiers:
-   - +1.5 points to the opponent for each defensive-anchor absence.\n   - Explicit role-player absence impacts are added to the opponent, with flags for key rebounders, foul-drawing defenders and elite perimeter defenders.\n   - Third-game-in-four-nights status is displayed as a fatigue signal; no numeric point effect is invented.
+   - +1.5 points to the opponent for each defensive-anchor absence.
+   - Explicit role-player absence impacts are added to the opponent, with flags for key rebounders, foul-drawing defenders and elite perimeter defenders.
+   - Third-game-in-four-nights status is displayed as a fatigue signal; no numeric point effect is invented.
    - +1.5 points if referee crew average fouls meet/exceed the supplied league 75th percentile.
    - −1.5 points for a divisional rivalry.
    - +3 points for Denver or Salt Lake City.
