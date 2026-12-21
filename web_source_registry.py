@@ -33,9 +33,9 @@ SOURCE_REGISTRY: Dict[str, SourceSpec] = {
         name="SportsDataverse NBA datasets",
         url="https://github.com/sportsdataverse/sportsdataverse-data",
         licence_note=(
-            "SportsDataverse compilation is CC BY 4.0, but its data-use policy "
-            "states upstream provider terms still apply. NBA-derived inputs are "
-            "not cleared for this betting-related use."
+            "SportsDataverse compilation is CC BY 4.0, but upstream terms still apply. "
+            "NBA-derived inputs are not cleared. ESPN-derived releases are also blocked: "
+            "Disney terms prohibit automated extraction and AI/ML use without written permission."
         ),
         status="REVIEW_REQUIRED",
     ),
