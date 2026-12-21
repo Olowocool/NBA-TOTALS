@@ -69,7 +69,7 @@ def test_missing_optional_data_is_reported_not_assumed():
     result = project_totals(base_game())
     warnings = result.loc[0, "Data_Quality_Warnings"]
     assert "B2B status incomplete" in warnings
-    assert "referee data incomplete" in warnings
+    assert "referee crew and team free-throw tendency data incomplete" in warnings
     assert "RLM data incomplete" in warnings
 
 
