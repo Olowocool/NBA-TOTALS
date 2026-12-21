@@ -102,3 +102,9 @@ def test_money_share_is_reported_separately_from_ticket_share():
     result = project_totals(game)
     assert result.loc[0, "Reverse_Line_Movement"] == "UNDER (reverse line movement)"
     assert result.loc[0, "Money_Share_Confirmation"] == "UNDER money share exceeds OVER money share"
+
+def test_american_odds_break_even_and_overround():
+    result = project_totals(base_game(Over_Odds=-110, Under_Odds=-110))
+    assert result.loc[0, "Over_Breakeven_Pct"] == pytest.approx(52.38095238)
+    assert result.loc[0, "Under_Breakeven_Pct"] == pytest.approx(52.38095238)
+    assert result.loc[0, "Market_Overround_Pct"] == pytest.approx(4.76190476)
