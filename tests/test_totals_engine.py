@@ -161,3 +161,48 @@ def test_first_half_travel_lean_requires_east_to_west_direction():
         First_Half_Travel_Spot="TRUE",
     ))
     assert result.loc[0, "First_Half_Travel_Lean"] == "1H TRAVEL SPOT; EAST-TO-WEST NOT CONFIRMED"
+
+
+def test_six_factor_audit_marks_missing_inputs_unknown_not_zero():
+    result = project_totals(base_game())
+    row = result.iloc[0]
+    assert row["Factor_1_Status"] == "CALCULATED"
+    assert row["Factor_2_Status"] == "INCOMPLETE"
+    assert row["Factor_3_Status"] == "INCOMPLETE"
+    assert row["Factor_4_Status"] == "INCOMPLETE"
+    assert row["Factor_5_Status"] == "INCOMPLETE"
+    assert row["Factor_6_Status"] == "INCOMPLETE"
+    assert row["Factor_6_Points_Adjustment"] == 0.0
+    assert row["Factor_6_Signal_Only"] is True
+
+
+def test_six_factor_audit_reconciles_every_known_contribution():
+    game = base_game(
+        Home_B2B="TRUE", Away_B2B="FALSE",
+        Home_Elite_Defense="FALSE", Away_Elite_Defense="FALSE",
+        Home_Defensive_Anchor_Out="FALSE", Away_Defensive_Anchor_Out="FALSE",
+        Home_Key_Rebounder_Out="FALSE", Away_Key_Rebounder_Out="FALSE",
+        Home_Foul_Drawing_Defender_Out="FALSE", Away_Foul_Drawing_Defender_Out="FALSE",
+        Home_Elite_Perimeter_Defender_Out="FALSE", Away_Elite_Perimeter_Defender_Out="FALSE",
+        Home_3in4="FALSE", Away_3in4="FALSE",
+        Ref_Crew="Crew A", Ref_Avg_Fouls=22, League_Ref_Foul_P75=20,
+        Ref_Avg_FTA=44, League_Ref_FTA_P75=42,
+        Home_FTA_per100_Recent=25, Away_FTA_per100_Recent=24, League_FTA_per100_Avg=22,
+        Divisional_Rivalry="FALSE", Venue="Denver",
+        East_to_West_Travel="FALSE", First_Half_Travel_Spot="FALSE",
+        Expected_Game_Script_Pts=0.0, Garbage_Time_Adjustment_Pts=0.0,
+        Late_Foul_Risk="FALSE",
+        Opening_Total=225.0, Current_Total=224.0,
+        Public_Over_Pct=80, Public_Under_Pct=20,
+        Public_Over_Money_Pct=45, Public_Under_Money_Pct=55,
+    )
+    row = project_totals(game).iloc[0]
+    assert row["Factor_2_Status"] == "COMPLETE"
+    assert row["Factor_3_Status"] == "COMPLETE"
+    assert row["Factor_4_Status"] == "COMPLETE"
+    assert row["Factor_5_Status"] == "COMPLETE"
+    assert row["Factor_6_Status"] == "COMPLETE"
+    assert row["Fatigue_Pace_Points_Adjustment"] < 0
+    assert row["Factor_3_Points_Adjustment"] == pytest.approx(1.5)
+    assert row["Factor_6_Points_Adjustment"] == 0.0
+    assert row["Factor_Reconciliation_Total"] == pytest.approx(row["Projected_Total"])
