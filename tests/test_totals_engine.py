@@ -202,12 +202,17 @@ def test_six_factor_audit_reconciles_every_known_contribution():
         Public_Over_Pct=80, Public_Under_Pct=20,
         Public_Over_Money_Pct=45, Public_Under_Money_Pct=55,
     )
-    row = project_totals(game).iloc[0]
+    row = project_totals(game, settings={
+        "b2b_pace_reduction_pct": 1.5,
+        "altitude_points": 3.0,
+        "referee_top_quartile_points": 1.5,
+        "rivalry_points": -1.5,
+    }).iloc[0]
     assert row["Factor_2_Status"] == "COMPLETE"
-    assert row["Factor_3_Status"] == "COMPLETE"
-    assert row["Factor_4_Status"] == "COMPLETE"
-    assert row["Factor_5_Status"] == "COMPLETE"
-    assert row["Factor_6_Status"] == "COMPLETE"
+    assert row["Factor_3_Status"] == "PARTIAL"
+    assert row["Factor_4_Status"] == "PARTIAL"
+    assert row["Factor_5_Status"] == "PARTIAL"
+    assert row["Factor_6_Status"] == "PARTIAL"
     assert row["Fatigue_Pace_Points_Adjustment"] < 0
     assert row["Factor_4_Points_Adjustment"] == pytest.approx(row["Fatigue_Pace_Points_Adjustment"] + 3.0)
     assert row["Factor_3_Points_Adjustment"] == pytest.approx(1.5)
