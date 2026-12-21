@@ -1,6 +1,10 @@
+import pathlib
+import sys
+
 import pandas as pd
 import pytest
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from totals_engine import project_totals
 
 
