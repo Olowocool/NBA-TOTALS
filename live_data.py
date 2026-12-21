@@ -1,9 +1,8 @@
 """Live pregame data adapters for the six-factor NBA totals research app.
 
-DunkAPI is called only after a user presses the live-fetch button. The app never
-silently polls or spends credits in the background. Public ticket/money splits and
-referee crew tendencies are not supplied by the DunkAPI feeds used here, so those
-fields remain missing and are surfaced as data-quality gaps.
+DunkAPI and SportQuanta are called only after a user presses the live-fetch button.
+The app never silently polls. Public ticket/money splits are not supplied by the
+connected DunkAPI feeds and remain missing until a separate source is connected.
 """
 from __future__ import annotations
 
@@ -308,6 +307,10 @@ def fetch_live_games(game_date: date | str) -> tuple[pd.DataFrame, dict[str, Any
         if crew and os.getenv("SPORTQUANTA_API_TOKEN", "").strip():
             game_day = date.fromisoformat(str(game.get("date", day))[:10])
             referee_season = game_day.year if game_day.month >= 10 else game_day.year - 1
+            # SportQuanta publishes season-to-date aggregates, not historical as-of snapshots.
+            # Never attach current season totals to a past game date.
+            if game_day < datetime.now(timezone.utc).date():
+                referee_feed_errors.setdefault(referee_season, "Skipped: season-to-date referee aggregates are not valid for a past-date replay.")
             if referee_season not in referee_cache and referee_season not in referee_feed_errors:
                 try:
                     referee_cache[referee_season] = fetch_referee_season(referee_season)
@@ -422,6 +425,13 @@ def fetch_live_games(game_date: date | str) -> tuple[pd.DataFrame, dict[str, Any
         # required team statistics rather than silently filling them.
         pass
 
+    unavailable_inputs = [
+        "Public ticket/bet percentages and money percentages (not provided by the connected DunkAPI endpoints).",
+        "Player-role classifications and point impacts (injury names/statuses are supplied; role impact is not inferred).",
+        "Game-script, garbage-time and late-foul point adjustments (not source-provided).",
+    ]
+    if not referee_cache:
+        unavailable_inputs.insert(1, "Referee history is unavailable unless SPORTQUANTA_API_TOKEN is configured with the paid NBA stats entitlement; where loaded, values are the mean of matched officials’ season rates, not a game-level crew average.")
     meta = {
         "provider": "DunkAPI",
         "game_date": day,
@@ -435,11 +445,6 @@ def fetch_live_games(game_date: date | str) -> tuple[pd.DataFrame, dict[str, Any
         "referee_seasons_loaded": sorted(referee_cache),
         "referee_feed_errors": referee_feed_errors,
         "feed_errors": feed_errors,
-        "unavailable_inputs": [
-            "Public ticket/bet percentages and money percentages (not provided by the connected DunkAPI endpoints).",
-            "Referee history is unavailable unless SPORTQUANTA_API_TOKEN is configured with the paid NBA stats entitlement; where loaded, values are the mean of matched officials’ season rates, not a game-level crew average.",
-            "Player-role classifications and point impacts (injury names/statuses are supplied; role impact is not inferred).",
-            "Game-script, garbage-time and late-foul point adjustments (not source-provided).",
-        ],
+        "unavailable_inputs": unavailable_inputs,
     }
     return frame, meta
