@@ -71,7 +71,7 @@ with tab_method:
         "- **Player availability:** captures defensive anchors, key rebounders, foul-drawing defenders and elite perimeter defenders. The role-absence point impact is supplied separately and added to the opponent; it is not guessed from a player name alone.\n"
         "- **Referees:** checks crew foul and free-throw rates against league 75th-percentile thresholds, then cross-references both teams' recent free-throw attempt rates against the league average before applying the adjustment.\n"
         "- **Rivalry / altitude:** applies the configured divisional and Denver/Salt Lake adjustments.\n"
-        "- **Game script / garbage time / late fouling:** accepts separate, explicitly supplied points adjustments; it does not invent one. Projected margin flags potential blowout risk, while late-foul risk is separately displayed.\n"
+        "- **Game script / garbage time / late fouling:** accepts separate, explicitly supplied points adjustments; it does not invent one. Projected margin flags potential blowout risk; a favourite on a back-to-back receives a reduced-blowout-risk label. Late-foul risk is separately displayed.\n"
         "- **Fatigue / travel:** displays back-to-back, 3-games-in-4-nights, East-to-West and first-half travel signals. No unsupported full-game travel point adjustment is assumed."
     )
     st.subheader("Reverse line movement")
