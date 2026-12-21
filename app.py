@@ -46,7 +46,7 @@ with tab_inputs:
     st.write(
         "Live data is fetched only when you press the button. The app uses DunkAPI for the "
         "schedule, recent team pace/efficiency, injury report, rest/travel context, referee "
-        "assignments and sportsbook totals. No background polling is performed."
+        "assignments and sportsbook totals. If SPORTQUANTA_API_TOKEN is configured, one historical referee request is made per season. No background polling is performed."
     )
     live_date = st.date_input("NBA game date (US Eastern)", value=datetime.now(ZoneInfo("America/New_York")).date(), key="live_game_date")
     st.caption(
