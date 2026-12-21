@@ -114,6 +114,31 @@ SOURCE_REGISTRY: Dict[str, SourceSpec] = {
         ),
         status="PAID_OPTIONAL_REVIEW_REQUIRED",
     ),
+    "sportstatsapi_schedule_travel": SourceSpec(
+        source_id="sportstatsapi_schedule_travel",
+        factor=4,
+        name="SportStatsAPI schedule and venue history",
+        url="https://sportstatsapi.com/nba-api/",
+        licence_note=(
+            "Schedule access is included in the free tier only for non-commercial use; "
+            "commercial schedule history and venue use require a reviewed paid licence. "
+            "Travel distance/time-zone features must be derived only from licensed schedule "
+            "and venue observations."
+        ),
+        status="PAID_OPTIONAL_REVIEW_REQUIRED",
+    ),
+    "sportstatsapi_play_by_play": SourceSpec(
+        source_id="sportstatsapi_play_by_play",
+        factor=5,
+        name="SportStatsAPI NBA play-by-play",
+        url="https://sportstatsapi.com/nba-api/",
+        licence_note=(
+            "Play-by-play requires a paid plan. Contract scope, historical retention, "
+            "and betting-model use must be confirmed before game-script or late-foul features "
+            "can be ingested."
+        ),
+        status="PAID_OPTIONAL_REVIEW_REQUIRED",
+    ),
     "sportradar_nba": SourceSpec(
         source_id="sportradar_nba",
         factor=1,
