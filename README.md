@@ -13,7 +13,9 @@ streamlit run app.py
 
 The app has an on-demand DunkAPI REST integration. It does not poll in the background. A user must press **Fetch live NBA slate** for a selected NBA date before the app makes provider requests.
 
-Configure `DUNKAPI_API_KEY` as a private environment variable in the deployment. Do not place the key in source code, a CSV, or a committed `.env` file.\n\nFor referee history, configure `SPORTQUANTA_API_TOKEN` as a separate private environment variable. The token must belong to a SportQuanta workspace with the paid NBA stats entitlement. The app makes one referee-history request per NBA season represented in the fetched slate (not one request per game).
+Configure `DUNKAPI_API_KEY` as a private environment variable in the deployment. Do not place the key in source code, a CSV, or a committed `.env` file.
+
+For referee history, configure `SPORTQUANTA_API_TOKEN` as a separate private environment variable. The token must belong to a SportQuanta workspace with the paid NBA stats entitlement. The app makes one referee-history request per NBA season represented in the fetched slate (not one request per game).
 
 The live fetch currently imports:
 
@@ -22,7 +24,8 @@ The live fetch currently imports:
 | Schedule | DunkAPI `get_schedule`: game ID, teams, date, UTC tip-off, venue |
 | Pace and efficiency | DunkAPI `get_team_stats`: each team's last 10 completed games before the selected date |
 | Injuries | DunkAPI `get_injuries`: current official status and player names reported out/doubtful/inactive |
-| Referee assignment | DunkAPI `get_officials`: assigned crew names per scheduled game |\n| Referee historical rates | SportQuanta `/v1/nba/referees?season=...`: individual officials’ season fouls/game and FTA/game, plus league comparisons |
+| Referee assignment | DunkAPI `get_officials`: assigned crew names per scheduled game |
+| Referee historical rates | SportQuanta `/v1/nba/referees?season=...`: individual officials’ season fouls/game and FTA/game, plus league comparisons |
 | Travel and fatigue | DunkAPI `get_rest_and_travel`: rest, back-to-back, 3-in-4, distance and time-zone movement where present |
 | Market totals | DunkAPI `get_odds`: median opening/current totals and Over/Under prices where available |
 
