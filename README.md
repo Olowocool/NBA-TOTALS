@@ -51,6 +51,18 @@ The research branch now has a fail-closed source registry in `web_source_registr
 - NBA Official referee assignments: public page, but automated extraction and reuse for this betting-related model have not been cleared.
 - The Odds API historical snapshots: paid-plan data, so not a no-cost public-web source.
 
+### Six-factor candidate coverage added
+
+The registry now records explicit candidates for every requested factor, not just the first few:
+- **Factor 1 — pace / efficiency:** SportStatsAPI, Sportradar, and DunkAPI are recorded as paid or review-required candidates. SportStatsAPI's free tier is non-commercial and does not include box scores/player statistics.
+- **Factor 2 — injuries / player roles:** Fine Print Analytics is a candidate for injury/rotation context. Its direct no-key endpoint is described as testing/personal use; commercial products are directed to its paid RapidAPI plan. Upstream rights and betting-model use remain unconfirmed.
+- **Factor 3 — referees:** official assignment page remains review-required; historical crew rates are not cleared.
+- **Factor 4 — fatigue / travel:** SportStatsAPI schedule history is recorded as a paid/review-required candidate. Travel values are not derived without an authorized schedule and venue source.
+- **Factor 5 — game script:** SportStatsAPI play-by-play is recorded as paid/review-required. No blowout/bench/late-foul features are populated from an unapproved feed.
+- **Factor 6 — reverse line movement:** SportsDataIO is recorded as a paid/review-required candidate. No source with verified, permitted ticket-share and money-share history is currently approved.
+
+The app's source-status table now has candidate rows covering all six factors. These are source evaluations, not live feeds. Free personal-use endpoints are not treated as cleared for this betting-related model; paid plans are not activated. The registry's automated-fetch gate remains OFF for every source.
+
 The retrieval module in `web_data_collector.py` is the controlled HTTP layer for future approved sources. It only accepts registry entries marked approved, requires HTTPS, disables redirects, rejects HTML pages, limits response size, and records the retrieval time, source URL, content type and SHA-256 digest. It does not accept arbitrary URLs or credentials. No candidate is enabled today, so it will not make a network request until a source is explicitly cleared and enabled.
 
 This is intentional. A repository's open-source code licence does not grant rights to the underlying league data. A public page is not automatically licensed for automated extraction, storage, or betting-model use. The source review and legal boundary are recorded in `docs/PUBLIC_WEB_DATA_SOURCE_POLICY.md`.
