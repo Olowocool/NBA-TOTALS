@@ -41,7 +41,13 @@ def test_pregame_modifiers_are_visible_and_additive_after_baseline():
         Garbage_Time_Adjustment_Pts=0.75,
         Late_Foul_Risk="TRUE", Late_Foul_Adjustment_Pts=0.25,
     )
-    result = project_totals(game)
+    result = project_totals(game, settings={
+        "b2b_pace_reduction_pct": 1.5,
+        "anchor_out_points": 1.5,
+        "referee_top_quartile_points": 1.5,
+        "rivalry_points": -1.5,
+        "altitude_points": 3.0,
+    })
     expected_pace = 98.0 * (1 - 0.015)
     assert result.loc[0, "Projected_Possessions"] == pytest.approx(expected_pace)
     assert result.loc[0, "Defensive_Anchor_Adjustment"] == pytest.approx(1.5)
@@ -208,3 +214,20 @@ def test_six_factor_audit_reconciles_every_known_contribution():
     assert row["Factor_6_Points_Adjustment"] == 0.0
     assert row["Supplemental_Rivalry_Adjustment"] == pytest.approx(-1.5)
     assert row["Factor_Reconciliation_Total"] == pytest.approx(row["Projected_Total"])
+
+
+def test_unvalidated_coefficients_are_disabled_by_default():
+    result = project_totals(base_game(
+        Home_B2B="TRUE", Away_B2B="FALSE",
+        Home_Elite_Defense="TRUE", Away_Elite_Defense="FALSE",
+        Home_Defensive_Anchor_Out="TRUE", Away_Defensive_Anchor_Out="FALSE",
+        Ref_Avg_Fouls=22, League_Ref_Foul_P75=20,
+        Ref_Avg_FTA=44, League_Ref_FTA_P75=42,
+        Home_FTA_per100_Recent=25, Away_FTA_per100_Recent=24, League_FTA_per100_Avg=22,
+        Venue="Denver", Divisional_Rivalry="TRUE",
+    )).iloc[0]
+    assert result["Projected_Possessions"] == pytest.approx(98.0)
+    assert result["Defensive_Anchor_Adjustment"] == 0.0
+    assert result["Referee_Adjustment"] == 0.0
+    assert result["Altitude_Adjustment"] == 0.0
+    assert result["Rivalry_Adjustment"] == 0.0
