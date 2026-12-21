@@ -75,3 +75,26 @@ def test_duplicate_game_ids_are_rejected():
 def test_invalid_pace_is_rejected():
     with pytest.raises(ValueError, match="positive numbers"):
         project_totals(base_game(Home_Pace=0))
+
+def test_role_player_impact_and_three_in_four_are_reported():
+    game = base_game(
+        Home_Key_Rebounder_Out="TRUE",
+        Home_Foul_Drawing_Defender_Out="TRUE",
+        Home_Elite_Perimeter_Defender_Out="FALSE",
+        Home_Role_Absence_Pts_Impact=1.25,
+        Home_3in4="TRUE", Away_3in4="FALSE",
+    )
+    result = project_totals(game)
+    assert result.loc[0, "Role_Player_Absence_Adjustment"] == pytest.approx(1.25)
+    assert result.loc[0, "Three_Games_In_Four_Nights"] == "3 GAMES IN 4 NIGHTS: HOME"
+
+
+def test_money_share_is_reported_separately_from_ticket_share():
+    game = base_game(
+        Opening_Total=228.5, Current_Total=226.5,
+        Public_Over_Pct=80, Public_Under_Pct=20,
+        Public_Over_Money_Pct=40, Public_Under_Money_Pct=60,
+    )
+    result = project_totals(game)
+    assert result.loc[0, "Reverse_Line_Movement"] == "UNDER (reverse line movement)"
+    assert result.loc[0, "Money_Share_Confirmation"] == "UNDER money share exceeds OVER money share"
