@@ -78,7 +78,7 @@ Boolean inputs accept TRUE/FALSE or YES/NO. Core statistics require a UTC observ
    - −1.5 points for a divisional rivalry.
    - +3 points for Denver or Salt Lake City.
    - Add separately supplied game-script, garbage-time and late-foul point estimates.
-7. Display travel, first-half travel, projected margin/blowout risk, and late-foul signals. A 3-in-4 schedule spot is labelled an Over lean; an East-to-West first-half travel spot is labelled a first-half Over lean.
+7. Display travel, first-half travel, projected margin/blowout risk, and late-foul signals. A favourite on a back-to-back receives a reduced-blowout-risk label. A 3-in-4 schedule spot is labelled an Over lean; an East-to-West first-half travel spot is labelled a first-half Over lean.
 8. Detect reverse line movement from public ticket share versus opening/current total movement, and compare ticket share with money share.
 
 Market totals, public percentages and odds are used only for market comparison, reverse-line-movement signals, break-even probabilities and overround. They are never used in the scoring projection.
