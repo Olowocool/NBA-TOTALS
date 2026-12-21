@@ -45,8 +45,10 @@ with tab_inputs:
     st.subheader("Fetch a live NBA slate")
     st.write(
         "Live data is fetched only when you press the button. The app uses DunkAPI for the "
-        "schedule, recent team pace/efficiency, injury report, rest/travel context, referee "
-        "assignments and sportsbook totals. If SPORTQUANTA_API_TOKEN is configured, one historical referee request is made per season. No background polling is performed."
+        "schedule, recent team pace/efficiency, injury report, rest/travel context and referee "
+        "assignments from DunkAPI, plus current totals from The Odds API when ODDS_API_KEY "
+        "is configured. If SPORTQUANTA_API_TOKEN is configured, one historical referee request "
+        "is made per season. No background polling is performed."
     )
     live_date = st.date_input("NBA game date (US Eastern)", value=datetime.now(ZoneInfo("America/New_York")).date(), key="live_game_date")
     st.caption(
@@ -134,9 +136,9 @@ with tab_method:
     )
     st.subheader("Reverse line movement")
     st.write(
-        "The live odds feed supplies opening/current totals and prices. Public ticket and money "
-        "percentages are not included in that feed, so a true public-share reverse-line-movement "
-        "signal remains UNKNOWN; the app will not infer it from line movement alone."
+        "The Odds API supplies current totals and prices, not a verified opening total or public ticket "
+        "and money percentages. Therefore true reverse line movement remains UNKNOWN; the app "
+        "will not infer it from current lines alone."
     )
     st.subheader("Odds and vig")
     st.write(
