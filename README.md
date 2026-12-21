@@ -1,12 +1,77 @@
-# NBA Totals Lab — Streamlit
+# NBA Combined-Total Research Model
 
-## Run locally
+This branch implements the supplied six-factor totals research as a transparent Streamlit calculation tool. It replaces the prior demo/gradient-boosting interface on this branch only.
+
+## Run
+
 ```bash
 pip install -r requirements.txt
 streamlit run app.py
 ```
 
-## Deploy
-Push `app.py` and `requirements.txt` to a GitHub repository. In Streamlit Community Cloud, select that repository, branch, and `app.py` as the entrypoint. Upload your CSVs inside the app.
+## Input
 
-The required training columns are `Game_Id`, `GAME DATE` (NBSP or ordinary space accepted), `Point Total`, and all 44 columns in `FEATURES`. Historical lines need `Game_Id` and `OU_Line`. Tonight's file needs `HomeTeam`, `AwayTeam`, and those same features.
+Upload one CSV row per scheduled game. Download the template from the app or use the column list below.
+
+### Required pregame fields
+
+| Column | Meaning |
+|---|---|
+| `Game_ID` | Unique game identifier |
+| `Game_Date` | Scheduled game date |
+| `Home_Team`, `Away_Team` | Team names |
+| `Home_Pace`, `Away_Pace` | Recent pace, possessions per 48 minutes |
+| `Home_ORtg_Recent`, `Away_ORtg_Recent` | Recent offensive rating, points per 100 possessions |
+| `Home_DRtg_Recent`, `Away_DRtg_Recent` | Recent defensive rating allowed, points per 100 possessions |
+
+Recent ORtg/DRtg should be calculated over the last 5–10 completed games before tip-off. Do not include the target game or any post-tip information.
+
+### Optional context and signal fields
+
+| Column | Meaning |
+|---|---|
+| `Home_B2B`, `Away_B2B` | Back-to-back status |
+| `Home_Elite_Defense`, `Away_Elite_Defense` | Whether either team is an elite defensive matchup |
+| `Home_Defensive_Anchor_Out`, `Away_Defensive_Anchor_Out` | Pregame defensive-anchor absence |
+| `Ref_Avg_Fouls` | Assigned crew's average fouls called per game |
+| `League_Ref_Foul_P75` | League 75th-percentile crew foul-rate threshold |
+| `Divisional_Rivalry` | Divisional matchup flag |
+| `Venue` | Venue/city; Denver and Salt Lake City trigger the altitude modifier |
+| `East_to_West_Travel` | East-to-West travel flag |
+| `First_Half_Travel_Spot` | First-half travel-fatigue spot flag |
+| `Expected_Game_Script_Pts` | Explicit supplied game-script points adjustment |
+| `Garbage_Time_Adjustment_Pts` | Explicit supplied garbage-time points adjustment |
+| `Late_Foul_Risk` | Late intentional-foul risk flag |
+| `Late_Foul_Adjustment_Pts` | Explicit supplied late-foul points adjustment |
+| `Opening_Total`, `Current_Total` | Opening and current market totals |
+| `Public_Over_Pct`, `Public_Under_Pct` | Public ticket/bet percentages, 0–100 |
+
+Boolean inputs accept TRUE/FALSE or YES/NO. Blank optional fields remain UNKNOWN and generate data-quality warnings.
+
+## Implemented calculation
+
+1. Base projected possessions = average of the two team pace values.
+2. Apply supplied back-to-back and elite-defence pace reductions multiplicatively.
+3. Home expected efficiency = average of home recent ORtg and away recent DRtg.
+4. Away expected efficiency = average of away recent ORtg and home recent DRtg.
+5. Base total = projected possessions × (home expected efficiency + away expected efficiency) / 100.
+6. Apply explicit research modifiers:
+   - +1.5 points to the opponent for each defensive-anchor absence.
+   - +1.5 points if referee crew average fouls meet/exceed the supplied league 75th percentile.
+   - −1.5 points for a divisional rivalry.
+   - +3 points for Denver or Salt Lake City.
+   - Add separately supplied game-script, garbage-time and late-foul point estimates.
+7. Display travel, first-half travel, projected margin/blowout risk, and late-foul signals.
+8. Detect reverse line movement from public ticket share versus opening/current total movement.
+
+Market totals and public percentages are used only for market comparison and reverse-line-movement signals. They are never used in the scoring projection.
+
+## Starting assumptions
+
+The numeric modifiers are the starting values stated in the supplied research, not validated historical coefficients. The app exposes them in the sidebar. Game-script, garbage-time and late-foul point values are not invented: they must be supplied per game if they are to affect the total. East-to-West travel is displayed as a first-half situational signal; no unprovided full-game travel point adjustment is applied.
+
+A reverse-line-movement flag indicates that line movement contradicts the public ticket-share direction. It does not independently prove that professional/sharp bettors caused the move.
+
+## Current implementation boundary
+
+The app calculates from the uploaded pregame CSV. It does not yet fetch schedules, injury reports, referee assignments, travel data, public betting percentages or odds automatically. No live feed, forecast, performance result or profitability claim is fabricated. This branch is research-only; the repository default branch is not changed.
