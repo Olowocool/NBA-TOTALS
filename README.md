@@ -42,6 +42,17 @@ These remain explicitly UNKNOWN and are not fabricated:
 
 The live integration therefore populates the supported schedule, recent team-stat, injury, referee-assignment, referee-history proxy (when entitled), travel and market-total fields; it does not claim that all six research factors are fully sourced yet.
 
+## Public-web collection policy
+
+The research branch now has a fail-closed source registry in `web_source_registry.py`. It records each candidate's factor, source URL, licence/terms assessment, freshness target and approval status. A source cannot be fetched through the registry unless its status is explicitly `APPROVED` and automated fetching is enabled. Current candidates are deliberately disabled:
+
+- SportsDataverse NBA data: its own compilation is CC BY 4.0, but its data-use policy says upstream provider terms still apply. NBA-derived data has not been cleared for this betting-related model.
+- Official NBA injury report: publicly viewable and frequently updated, but NBA.com terms restrict Basketball Content use in connection with gambling activity. Do not automate ingestion without written permission.
+- NBA Official referee assignments: public page, but automated extraction and reuse for this betting-related model have not been cleared.
+- The Odds API historical snapshots: paid-plan data, so not a no-cost public-web source.
+
+This is intentional. A repository's open-source code licence does not grant rights to the underlying league data. A public page is not automatically licensed for automated extraction, storage, or betting-model use. The source review and legal boundary are recorded in `docs/PUBLIC_WEB_DATA_SOURCE_POLICY.md`.
+
 ## CSV input
 
 The app also accepts one row per scheduled game. Download the input template from the app. Required pregame fields:
@@ -78,6 +89,8 @@ The numeric modifiers are hypotheses, not validated coefficients. They are disab
 ## Verification boundary
 
 Automated tests validate the calculation engine, input checks and live-feed normalization logic. A passing test suite does not prove provider credentials are configured or that live sources are currently returning data. Live-feed verification requires a successful user-authorized refresh with a configured key. No paid API credits are spent during repository edits or CI tests.
+
+The source-registry tests verify that unreviewed sources remain disabled. A registry test passing does not constitute a licence grant or proof that a provider's terms permit use.
 
 ## Six-factor audit output
 
