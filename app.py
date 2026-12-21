@@ -61,9 +61,9 @@ with tab_inputs:
 with tab_method:
     st.subheader("How the total is calculated")
     st.latex(r"P_{base}=\frac{Pace_H+Pace_A}{2}")
-    st.latex(r"P_{projected}=P_{base}\times(1-r_{B2B}/100)\times(1-r_{EliteDef}/100)")
+    st.latex(r"P_{projected}=P_{base}\\prod_j(1-r_j/100)")
     st.latex(r"ORtg_H^*=\frac{ORtg_H+DRtg_A}{2},\quad ORtg_A^*=\frac{ORtg_A+DRtg_H}{2}")
-    st.latex(r"T_{base}=P_{projected}\times\frac{ORtg_H^*+ORtg_A^*}{100}")
+    st.latex(r"P_{projected}=P_{base}\\prod_j(1-r_j/100)")
     st.latex(r"T_{final}=T_{base}+I_{anchor}+I_{ref}+I_{rivalry}+I_{altitude}+I_{script}+I_{garbage}+I_{latefoul}")
     st.markdown(
         "- **Pace:** average team pace, reduced for supplied back-to-back and elite-defence flags.\n"
