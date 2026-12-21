@@ -17,7 +17,7 @@ Configure `DUNKAPI_API_KEY` and `ODDS_API_KEY` as private environment variables 
 
 For referee history, configure `SPORTQUANTA_API_TOKEN` as a separate private environment variable. The token must belong to a SportQuanta workspace with the paid NBA stats entitlement. The app makes one referee-history request per NBA season represented in the fetched slate (not one request per game).
 
-The live fetch currently imports:
+The live fetch uses paid providers and is separate from the public-web candidate registry. The app now requires an unchecked-by-default confirmation before any live provider requests can run. This confirmation covers DunkAPI credits and any configured Odds API / SportQuanta usage. No provider requests occur from the app unless the user checks that authorization and presses Fetch. The public-web registry itself currently has no APPROVED source and performs no fetches.\n\nThe live fetch currently imports:
 
 | Research input | Live source / treatment |
 |---|---|
@@ -29,7 +29,7 @@ The live fetch currently imports:
 | Travel and fatigue | DunkAPI `get_rest_and_travel`: rest, back-to-back, 3-in-4, distance and time-zone movement where present; distance alone is not used to infer a first-half disadvantage |
 | Market totals | The Odds API current NBA featured totals market: median current total across returned US bookmakers, Over/Under prices at the median line, bookmaker count/names and source timestamp |
 
-The DunkAPI refresh estimate is now 14 credits plus 5 credits per scheduled game: schedule (2), injuries (2), team stats (5), travel (5), and one referee-assignment lookup per game (5 each). The paid DunkAPI daily-odds call has been removed. Current totals are requested from The Odds API only when `ODDS_API_KEY` is configured. Its reported request usage/balance is displayed when returned. No API requests occur until the user presses the fetch button.
+The DunkAPI refresh estimate is now 14 credits plus 5 credits per scheduled game: schedule (2), injuries (2), team stats (5), travel (5), and one referee-assignment lookup per game (5 each). The paid DunkAPI daily-odds call has been removed. Current totals are requested from The Odds API only when `ODDS_API_KEY` is configured. Its reported request usage/balance is displayed when returned. No API requests occur until the user checks the paid-provider authorization box and presses the fetch button.
 
 ### Inputs not yet connected
 
