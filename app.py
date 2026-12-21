@@ -40,7 +40,7 @@ tab_model, tab_method, tab_inputs = st.tabs(["Predictions", "Calculation & signa
 with tab_inputs:
     st.subheader("Game input file")
     st.write(
-        "Upload one row per scheduled game. Recent offensive and defensive ratings should be "
+        "Upload one row per scheduled game. Include the UTC tip-off time and the UTC timestamp of the statistics snapshot. Recent offensive and defensive ratings should be "
         "calculated from the last 5–10 completed games before tip-off. Pace is possessions per 48 minutes."
     )
     template = template_frame()
@@ -52,7 +52,7 @@ with tab_inputs:
     )
     st.dataframe(template, use_container_width=True)
     st.caption(
-        "Boolean fields accept TRUE/FALSE or YES/NO. Leave unavailable fields blank; they will be "
+        "All observation timestamps must be UTC and strictly before tip-off. Boolean fields accept TRUE/FALSE or YES/NO. Leave unavailable fields blank; they will be "
         "reported as UNKNOWN/incomplete rather than assumed. Do not enter post-tip information."
     )
     st.subheader("Upload scheduled games")
@@ -98,7 +98,7 @@ with tab_model:
             result = project_totals(games, settings)
             st.subheader("Combined-total projections")
             display_cols = [
-                "Game_Date", "Away_Team", "Home_Team", "Projected_Possessions",
+                "Game_Date", "Tipoff_UTC", "Away_Team", "Home_Team", "Projected_Possessions",
                 "Baseline_Total", "Total_Adjustment", "Projected_Total",
                 "Current_Total", "Model_Market_Difference", "Market_Lean",
                 "Over_Breakeven_Pct", "Under_Breakeven_Pct", "Market_Overround_Pct",
@@ -114,6 +114,13 @@ with tab_model:
                 file_name="nba_totals_projections.csv",
                 mime="text/csv",
             )
+            st.subheader("Player availability and source timestamps")
+            provenance_cols = [
+                "Game_ID", "Home_Absent_Player_Names", "Home_Absent_Role_Notes",
+                "Away_Absent_Player_Names", "Away_Absent_Role_Notes", "Ref_Crew",
+                "Stats_Observed_At", "Injury_Observed_At", "Ref_Observed_At", "Market_Observed_At",
+            ]
+            st.dataframe(result[provenance_cols], use_container_width=True, hide_index=True)
             st.subheader("Factor-by-factor calculation")
             factor_cols = [
                 "Game_ID", "Pace_Base", "Pace_Adjustment_Pct", "Projected_Possessions",
