@@ -226,7 +226,11 @@ def project_totals(frame: pd.DataFrame, settings: dict | None = None) -> pd.Data
 
         home_role_impact_known = pd.notna(g.Home_Role_Absence_Pts_Impact)
         away_role_impact_known = pd.notna(g.Away_Role_Absence_Pts_Impact)
-        role_absence_adj = (float(g.Home_Role_Absence_Pts_Impact) if home_role_impact_known else 0.0) + (float(g.Away_Role_Absence_Pts_Impact) if away_role_impact_known else 0.0)
+        home_role_points = float(g.Away_Role_Absence_Pts_Impact) if away_role_impact_known else 0.0
+        away_role_points = float(g.Home_Role_Absence_Pts_Impact) if home_role_impact_known else 0.0
+        home_context_points = anchor_home_pts + home_role_points
+        away_context_points = anchor_away_pts + away_role_points
+        role_absence_adj = home_role_points + away_role_points
 
         total_adjustment = (anchor_adj + referee_adj + rivalry_adj + altitude_adj +
                             game_script_adj + garbage_time_adj + late_foul_adj + role_absence_adj)
@@ -276,7 +280,7 @@ def project_totals(frame: pd.DataFrame, settings: dict | None = None) -> pd.Data
             market_edge = projected_total - g.Current_Total
             market_lean = "OVER" if market_edge > 0 else ("UNDER" if market_edge < 0 else "NO EDGE")
 
-        projected_margin = home_base_pts - away_base_pts
+        projected_margin = (home_base_pts + home_context_points) - (away_base_pts + away_context_points)
         blowout_risk = "NOT HIGH"
         if abs(projected_margin) >= cfg["blowout_margin_threshold"]:
             if projected_margin > 0 and g.Home_B2B is True:
@@ -367,6 +371,8 @@ def project_totals(frame: pd.DataFrame, settings: dict | None = None) -> pd.Data
             "Pace_Base": pace_base, "Pace_Adjustment_Pct": -pace_reduction_pct,
             "Home_Projected_Efficiency": home_eff, "Away_Projected_Efficiency": away_eff,
             "Home_Base_Points": home_base_pts, "Away_Base_Points": away_base_pts,
+            "Home_Context_Points_Adjustment": home_context_points,
+            "Away_Context_Points_Adjustment": away_context_points,
             "Baseline_Total": baseline, "Defensive_Anchor_Adjustment": anchor_adj,
             "Referee_Adjustment": referee_adj, "Rivalry_Adjustment": rivalry_adj,
             "Altitude_Adjustment": altitude_adj, "Game_Script_Adjustment": game_script_adj,
