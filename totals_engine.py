@@ -301,8 +301,15 @@ def project_totals(frame: pd.DataFrame, settings: dict | None = None) -> pd.Data
         first_half_signal = "UNKNOWN"
         first_half_lean = "UNKNOWN"
         if g.First_Half_Travel_Spot is not None:
-            first_half_signal = "FIRST-HALF TRAVEL SPOT" if g.First_Half_Travel_Spot else "NO FIRST-HALF TRAVEL SPOT"
-            first_half_lean = "1H OVER LEAN: EAST-TO-WEST TRAVEL SPOT" if g.First_Half_Travel_Spot else "NO FIRST-HALF OVER SIGNAL"
+            if g.First_Half_Travel_Spot and g.East_to_West_Travel is True:
+                first_half_signal = "EAST-TO-WEST FIRST-HALF TRAVEL SPOT"
+                first_half_lean = "1H OVER LEAN: EAST-TO-WEST TRAVEL SPOT"
+            elif g.First_Half_Travel_Spot:
+                first_half_signal = "FIRST-HALF TRAVEL SPOT; EAST-TO-WEST NOT CONFIRMED"
+                first_half_lean = "1H TRAVEL SPOT; EAST-TO-WEST NOT CONFIRMED"
+            else:
+                first_half_signal = "NO FIRST-HALF TRAVEL SPOT"
+                first_half_lean = "NO FIRST-HALF OVER SIGNAL"
 
         quality = []
         if not b2b_known: quality.append("B2B status incomplete")
