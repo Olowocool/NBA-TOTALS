@@ -19,6 +19,8 @@ Upload one CSV row per scheduled game. Download the template from the app or use
 |---|---|
 | `Game_ID` | Unique game identifier |
 | `Game_Date` | Scheduled game date |
+| `Tipoff_UTC` | Scheduled tip-off timestamp in UTC |
+| `Stats_Observed_At` | UTC timestamp when the core team-stat snapshot was observed; must be before tip-off |
 | `Home_Team`, `Away_Team` | Team names |
 | `Home_Pace`, `Away_Pace` | Recent pace, possessions per 48 minutes |
 | `Home_ORtg_Recent`, `Away_ORtg_Recent` | Recent offensive rating, points per 100 possessions |
@@ -33,13 +35,17 @@ Recent ORtg/DRtg should be calculated over the last 5–10 completed games befor
 | `Home_B2B`, `Away_B2B` | Back-to-back status |
 | `Home_Elite_Defense`, `Away_Elite_Defense` | Whether either team is an elite defensive matchup |
 | `Home_Defensive_Anchor_Out`, `Away_Defensive_Anchor_Out` | Pregame defensive-anchor absence |
+| `Home_Absent_Player_Names`, `Away_Absent_Player_Names` | Names of unavailable players |
+| `Home_Absent_Role_Notes`, `Away_Absent_Role_Notes` | Role details for unavailable players |
 | `Home_Key_Rebounder_Out`, `Away_Key_Rebounder_Out` | Key rebounder absence |
 | `Home_Foul_Drawing_Defender_Out`, `Away_Foul_Drawing_Defender_Out` | Absence of defender whose role affects foul-drawing/free-throw opportunities |
 | `Home_Elite_Perimeter_Defender_Out`, `Away_Elite_Perimeter_Defender_Out` | Elite perimeter-defender absence |
 | `Home_Role_Absence_Pts_Impact`, `Away_Role_Absence_Pts_Impact` | Explicit estimated points added to the opponent because that team is missing role players |
 | `Home_3in4`, `Away_3in4` | Third game in four nights flag |
+| `Ref_Crew` | Assigned referee crew identifier/names |
 | `Ref_Avg_Fouls` | Assigned crew's average fouls called per game |
 | `League_Ref_Foul_P75` | League 75th-percentile crew foul-rate threshold |
+| `Injury_Observed_At`, `Ref_Observed_At`, `Market_Observed_At` | UTC observation timestamps for injury, referee and market inputs; each must precede tip-off when supplied |
 | `Divisional_Rivalry` | Divisional matchup flag |
 | `Venue` | Venue/city; Denver and Salt Lake City trigger the altitude modifier |
 | `East_to_West_Travel` | East-to-West travel flag |
@@ -53,7 +59,7 @@ Recent ORtg/DRtg should be calculated over the last 5–10 completed games befor
 | `Public_Over_Money_Pct`, `Public_Under_Money_Pct` | Public money percentages, 0–100; compared with ticket share as a separate market signal |
 | `Over_Odds`, `Under_Odds` | Optional American odds used to calculate break-even probabilities and market overround |
 
-Boolean inputs accept TRUE/FALSE or YES/NO. Blank optional fields remain UNKNOWN and generate data-quality warnings.
+Boolean inputs accept TRUE/FALSE or YES/NO. Core statistics require a UTC observation timestamp strictly before tip-off. Any supplied injury, referee or market observation timestamp is also checked against tip-off. Blank optional fields remain UNKNOWN and generate data-quality warnings.
 
 ## Implemented calculation
 
