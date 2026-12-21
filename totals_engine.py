@@ -249,15 +249,19 @@ def project_totals(frame: pd.DataFrame, settings: dict | None = None) -> pd.Data
         else:
             late_foul = "ELEVATED" if g.Late_Foul_Risk else "NOT ELEVATED"
         three_in_four = "UNKNOWN"
+        fatigue_over_lean = "UNKNOWN"
         if g.Home_3in4 is not None or g.Away_3in4 is not None:
             fatigued = [side for side, flag in [("HOME", g.Home_3in4), ("AWAY", g.Away_3in4)] if flag is True]
             three_in_four = "3 GAMES IN 4 NIGHTS: " + ", ".join(fatigued) if fatigued else "NO CONFIRMED 3-IN-4 FLAG"
+            fatigue_over_lean = "OVER LEAN: 3 GAMES IN 4 NIGHTS" if fatigued else "NO 3-IN-4 OVER SIGNAL"
         travel_signal = "UNKNOWN"
         if g.East_to_West_Travel is not None:
             travel_signal = "EAST-TO-WEST" if g.East_to_West_Travel else "NO EAST-TO-WEST TRAVEL"
         first_half_signal = "UNKNOWN"
+        first_half_lean = "UNKNOWN"
         if g.First_Half_Travel_Spot is not None:
             first_half_signal = "FIRST-HALF TRAVEL SPOT" if g.First_Half_Travel_Spot else "NO FIRST-HALF TRAVEL SPOT"
+            first_half_lean = "1H OVER LEAN: EAST-TO-WEST TRAVEL SPOT" if g.First_Half_Travel_Spot else "NO FIRST-HALF OVER SIGNAL"
 
         quality = []
         if not b2b_known: quality.append("B2B status incomplete")
@@ -295,8 +299,9 @@ def project_totals(frame: pd.DataFrame, settings: dict | None = None) -> pd.Data
             "Total_Adjustment": total_adjustment, "Projected_Total": projected_total,
             "Projected_Margin": projected_margin, "Blowout_Risk": blowout_risk,
             "Late_Foul_Risk": late_foul, "Three_Games_In_Four_Nights": three_in_four,
-            "Travel_Signal": travel_signal,
-            "First_Half_Travel_Signal": first_half_signal, "Public_Side": public_side,
+            "Fatigue_Over_Lean": fatigue_over_lean, "Travel_Signal": travel_signal,
+            "First_Half_Travel_Signal": first_half_signal, "First_Half_Travel_Lean": first_half_lean,
+            "Public_Side": public_side,
             "Reverse_Line_Movement": rlm, "Money_Share_Confirmation": money_confirmation,
             "Current_Total": g.Current_Total, "Over_Breakeven_Pct": over_be * 100 if pd.notna(over_be) else np.nan,
             "Under_Breakeven_Pct": under_be * 100 if pd.notna(under_be) else np.nan,
