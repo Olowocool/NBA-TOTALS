@@ -34,6 +34,8 @@ def test_pregame_modifiers_are_visible_and_additive_after_baseline():
         Home_B2B="TRUE", Home_Elite_Defense="FALSE",
         Home_Defensive_Anchor_Out="TRUE", Away_Defensive_Anchor_Out="FALSE",
         Ref_Avg_Fouls=22, League_Ref_Foul_P75=20,
+        Ref_Avg_FTA=44, League_Ref_FTA_P75=42,
+        Home_FTA_per100_Recent=25, Away_FTA_per100_Recent=24, League_FTA_per100_Avg=22,
         Divisional_Rivalry="TRUE", Venue="Denver",
         Expected_Game_Script_Pts=0.5,
         Garbage_Time_Adjustment_Pts=0.75,
@@ -133,6 +135,8 @@ def test_injury_and_referee_timestamps_are_preserved():
         Ref_Crew="Crew A",
         Ref_Avg_Fouls=22,
         League_Ref_Foul_P75=20,
+        Ref_Avg_FTA=44, League_Ref_FTA_P75=42,
+        Home_FTA_per100_Recent=25, Away_FTA_per100_Recent=24, League_FTA_per100_Avg=22,
         Ref_Observed_At="2026-12-22T22:30:00Z",
     ))
     assert result.loc[0, "Home_Absent_Player_Names"] == "Backup Center"
