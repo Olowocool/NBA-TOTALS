@@ -20,6 +20,7 @@ Make the six-factor totals research pipeline web-first and independent of mandat
 |---|---|---|---|
 | 1. Pace and efficiency | NBA.com/stats and stats.nba.com | BLOCKED pending written permission/licence | NBA.com Terms of Use restrict NBA Statistics use in gambling activity; its FAQ says stats are not downloadable. Do not scrape or use these feeds for this betting model without permission. |
 | 1. Pace and efficiency | Public historical datasets / independent statistical sites | REVIEW REQUIRED | Verify dataset licence, source provenance, completeness, current-season coverage, and permitted use before ingestion. |
+| 1. Pace and efficiency | SportsDataverse ESPN-derived NBA releases | BLOCKED pending upstream authorization | SportsDataverse's CC BY 4.0 covers its compilation, but explicitly does not override ESPN/Disney terms. Disney's current terms prohibit automated extraction and use of Disney Products for AI/ML training, testing, benchmarking or validation without written permission. Do not ingest these releases into the model unless written permission clears the upstream use. |
 | 2. Injuries and player roles | NBA official injury report | REVIEW REQUIRED | Public page/PDF availability is not itself a reuse licence. Verify permitted automated collection, retention, and betting-related use. Injury status alone does not quantify player role impact. |
 | 2. Injuries and player roles | Team announcements | REVIEW REQUIRED | Verify each source's terms and timestamp reliability. Keep reported status separate from modelled role impact. |
 | 3. Referees | NBA Official referee assignments | REVIEW REQUIRED | Verify automated collection/reuse permission. Assignments alone are not crew foul/FTA tendencies; historical game-level data is still needed. |
@@ -32,6 +33,8 @@ Make the six-factor totals research pipeline web-first and independent of mandat
 The NBA.com Terms of Use state that NBA Statistics may only be used for legitimate news reporting or private, non-commercial purposes and expressly exclude use in connection with gambling activity. The same terms restrict broader reuse of Basketball Content. The NBA Stats FAQ says its statistics are available for viewing, not download. Therefore this project must not automate collection or use NBA.com statistical feeds for its betting-related prediction workflow unless the necessary written permission/licence is obtained.
 
 References checked on 2026-12-21:
+- https://disneytermsofuse.com/english/ (ESPN is a Disney Product; automated extraction and AI/ML restrictions)
+- https://github.com/sportsdataverse/sportsdataverse-data/blob/main/DATA-USE.md (CC BY 4.0 compilation licence does not override upstream provider terms)
 - https://www.nba.com/termsofuse
 - https://www.nba.com/stats/help/faq
 
