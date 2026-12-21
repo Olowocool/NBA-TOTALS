@@ -128,9 +128,9 @@ with tab_method:
         "- **Efficiency:** recent offensive rating is paired with the opponent's recent defensive rating.\n"
         "- **Player availability:** live injury names/statuses are imported. Role classifications and point impacts remain UNKNOWN until supported by role-level evidence; no player impact is guessed from a name.\n"
         "- **Referees:** live crew assignments are imported. SportQuanta per-official season foul/FTA rates are matched and averaged as an explicitly labelled proxy, not a game-level crew average, when the token is configured.\n"
-        "- **Rivalry / altitude:** divisional matchups are identified from NBA division membership; Denver/Salt Lake venues trigger the configured altitude adjustment.\n"
-        "- **Fatigue / travel:** live back-to-back, 3-in-4, travel distance and time-zone signals are imported when supplied by the feed.\n"
-        "- **Game script / garbage time / late fouling:** remain UNKNOWN unless explicit supported inputs are supplied."
+        "- **Altitude:** Denver/Salt Lake venues trigger the configured Factor 4 altitude adjustment.\\n"
+        "- **Fatigue / travel:** back-to-back pace effect is a separate Factor 4 point adjustment; 3-in-4, travel distance and time-zone signals are shown without unvalidated point coefficients.\\n"
+        "- **Supplemental rivalry:** divisional matchups receive a separately disclosed research adjustment; this is outside the six requested factors.\\n"        "- **Game script / garbage time / late fouling:** remain UNKNOWN unless explicit supported inputs are supplied."
     )
     st.info(
         "SportQuanta referee data is per-official season history. The displayed assigned-official average is a proxy, not a game-level historical crew average. The 75th-percentile cutoffs are calculated across the returned officials for that season."
