@@ -11,8 +11,8 @@ from live_data import (
 
 
 def test_refresh_credit_estimate_includes_per_game_official_calls():
-    assert estimate_refresh_credits(0) == 24
-    assert estimate_refresh_credits(8) == 64
+    assert estimate_refresh_credits(0) == 14
+    assert estimate_refresh_credits(8) == 54
 
 
 def test_team_stats_are_indexed_by_abbreviation():
