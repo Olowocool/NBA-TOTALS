@@ -100,6 +100,9 @@ def prepare_games(frame: pd.DataFrame) -> pd.DataFrame:
     for col, default in OPTIONAL_DEFAULTS.items():
         if col not in df.columns:
             df[col] = default
+    for col in ["Home_Absent_Player_Names", "Away_Absent_Player_Names",
+                "Home_Absent_Role_Notes", "Away_Absent_Role_Notes", "Ref_Crew", "Venue"]:
+        df[col] = df[col].fillna("").astype(str).str.strip()
     for col in NUMERIC_COLS:
         df[col] = pd.to_numeric(df[col], errors="coerce")
     for col in BOOL_COLS:
@@ -288,9 +291,9 @@ def project_totals(frame: pd.DataFrame, settings: dict | None = None) -> pd.Data
         injury_inputs_present = (any(flag is not None for flag in [g.Home_Defensive_Anchor_Out, g.Away_Defensive_Anchor_Out,
             g.Home_Key_Rebounder_Out, g.Away_Key_Rebounder_Out, g.Home_Foul_Drawing_Defender_Out,
             g.Away_Foul_Drawing_Defender_Out, g.Home_Elite_Perimeter_Defender_Out, g.Away_Elite_Perimeter_Defender_Out])
-            or bool(str(g.Home_Absent_Player_Names).strip()) or bool(str(g.Away_Absent_Player_Names).strip()))
+            or bool(g.Home_Absent_Player_Names) or bool(g.Away_Absent_Player_Names))
         if injury_inputs_present and pd.isna(g.Injury_Observed_At): quality.append("injury observation timestamp missing")
-        ref_inputs_present = pd.notna(g.Ref_Avg_Fouls) or pd.notna(g.League_Ref_Foul_P75) or bool(str(g.Ref_Crew).strip())
+        ref_inputs_present = pd.notna(g.Ref_Avg_Fouls) or pd.notna(g.League_Ref_Foul_P75) or bool(g.Ref_Crew)
         if ref_inputs_present and pd.isna(g.Ref_Observed_At): quality.append("referee observation timestamp missing")
         market_inputs_present = any(pd.notna(v) for v in [g.Opening_Total, g.Current_Total, g.Public_Over_Pct,
             g.Public_Under_Pct, g.Public_Over_Money_Pct, g.Public_Under_Money_Pct, g.Over_Odds, g.Under_Odds])
