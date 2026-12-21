@@ -1,0 +1,242 @@
+"""Transparent NBA combined-total calculation engine.
+
+All game inputs are pregame observations supplied by the user. Missing optional
+signals remain UNKNOWN and are not silently converted into affirmative signals.
+"""
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+
+REQUIRED = [
+    "Game_ID", "Game_Date", "Home_Team", "Away_Team",
+    "Home_Pace", "Away_Pace",
+    "Home_ORtg_Recent", "Away_ORtg_Recent",
+    "Home_DRtg_Recent", "Away_DRtg_Recent",
+]
+OPTIONAL_DEFAULTS = {
+    "Home_B2B": pd.NA,
+    "Away_B2B": pd.NA,
+    "Home_Elite_Defense": pd.NA,
+    "Away_Elite_Defense": pd.NA,
+    "Home_Defensive_Anchor_Out": pd.NA,
+    "Away_Defensive_Anchor_Out": pd.NA,
+    "Ref_Avg_Fouls": np.nan,
+    "League_Ref_Foul_P75": np.nan,
+    "Divisional_Rivalry": pd.NA,
+    "Venue": "",
+    "East_to_West_Travel": pd.NA,
+    "First_Half_Travel_Spot": pd.NA,
+    "Expected_Game_Script_Pts": np.nan,
+    "Late_Foul_Risk": pd.NA,
+    "Opening_Total": np.nan,
+    "Current_Total": np.nan,
+    "Public_Over_Pct": np.nan,
+    "Public_Under_Pct": np.nan,
+}
+BOOL_COLS = [
+    "Home_B2B", "Away_B2B", "Home_Elite_Defense", "Away_Elite_Defense",
+    "Home_Defensive_Anchor_Out", "Away_Defensive_Anchor_Out",
+    "Divisional_Rivalry", "East_to_West_Travel", "First_Half_Travel_Spot",
+    "Late_Foul_Risk",
+]
+NUMERIC_COLS = [
+    "Home_Pace", "Away_Pace", "Home_ORtg_Recent", "Away_ORtg_Recent",
+    "Home_DRtg_Recent", "Away_DRtg_Recent", "Ref_Avg_Fouls",
+    "League_Ref_Foul_P75", "Expected_Game_Script_Pts", "Opening_Total",
+    "Current_Total", "Public_Over_Pct", "Public_Under_Pct",
+]
+
+
+def _bool_value(value):
+    if pd.isna(value) or value == "":
+        return None
+    if isinstance(value, (bool, np.bool_)):
+        return bool(value)
+    s = str(value).strip().lower()
+    if s in {"true", "1", "yes", "y"}:
+        return True
+    if s in {"false", "0", "no", "n"}:
+        return False
+    return None
+
+
+def prepare_games(frame: pd.DataFrame) -> pd.DataFrame:
+    df = frame.copy()
+    missing = [c for c in REQUIRED if c not in df.columns]
+    if missing:
+        raise ValueError("Missing required columns: " + ", ".join(missing))
+    for col, default in OPTIONAL_DEFAULTS.items():
+        if col not in df.columns:
+            df[col] = default
+    for col in NUMERIC_COLS:
+        df[col] = pd.to_numeric(df[col], errors="coerce")
+    for col in BOOL_COLS:
+        df[col] = df[col].map(_bool_value)
+    df["Game_Date"] = pd.to_datetime(df["Game_Date"], errors="coerce")
+    for col in ["Home_Team", "Away_Team", "Game_ID"]:
+        df[col] = df[col].astype("string").str.strip()
+    if df["Game_ID"].isna().any() or df["Game_ID"].duplicated().any():
+        raise ValueError("Game_ID must be present and unique for every fixture.")
+    if df[["Game_Date", "Home_Team", "Away_Team"]].isna().any().any():
+        raise ValueError("Game_Date, Home_Team and Away_Team must be present.")
+    bad = []
+    for c in ["Home_Pace", "Away_Pace", "Home_ORtg_Recent", "Away_ORtg_Recent",
+              "Home_DRtg_Recent", "Away_DRtg_Recent"]:
+        if df[c].isna().any() or (df[c] <= 0).any():
+            bad.append(c)
+    if bad:
+        raise ValueError("Required pace/efficiency values must be positive numbers: " + ", ".join(bad))
+    for c in ["Public_Over_Pct", "Public_Under_Pct"]:
+        invalid = df[c].notna() & ~df[c].between(0, 100)
+        if invalid.any():
+            raise ValueError(f"{c} must be expressed as a percentage from 0 to 100.")
+    return df
+
+
+def project_totals(frame: pd.DataFrame, settings: dict | None = None) -> pd.DataFrame:
+    """Return one transparent calculation row per scheduled game."""
+    cfg = {
+        "b2b_pace_reduction_pct": 1.5,
+        "elite_defense_pace_reduction_pct": 1.0,
+        "anchor_out_points": 1.5,
+        "referee_top_quartile_points": 1.5,
+        "rivalry_points": -1.5,
+        "altitude_points": 3.0,
+        "rlm_public_threshold_pct": 70.0,
+        "blowout_margin_threshold": 15.0,
+    }
+    if settings:
+        cfg.update(settings)
+    df = prepare_games(frame)
+    rows = []
+    for _, g in df.iterrows():
+        pace_base = (g.Home_Pace + g.Away_Pace) / 2.0
+        pace_reductions = []
+        b2b_known = g.Home_B2B is not None or g.Away_B2B is not None
+        if g.Home_B2B is True or g.Away_B2B is True:
+            pace_reductions.append(("Back-to-back pace adjustment", cfg["b2b_pace_reduction_pct"]))
+        elite_known = g.Home_Elite_Defense is not None or g.Away_Elite_Defense is not None
+        if g.Home_Elite_Defense is True or g.Away_Elite_Defense is True:
+            pace_reductions.append(("Elite-defence pace adjustment", cfg["elite_defense_pace_reduction_pct"]))
+        pace_reduction_pct = sum(v for _, v in pace_reductions)
+        projected_possessions = pace_base * (1 - pace_reduction_pct / 100.0)
+
+        home_eff = (g.Home_ORtg_Recent + g.Away_DRtg_Recent) / 2.0
+        away_eff = (g.Away_ORtg_Recent + g.Home_DRtg_Recent) / 2.0
+        home_base_pts = projected_possessions * home_eff / 100.0
+        away_base_pts = projected_possessions * away_eff / 100.0
+        baseline = home_base_pts + away_base_pts
+
+        # Role-aware defensive absences: the bonus goes to the opponent.
+        anchor_known = g.Home_Defensive_Anchor_Out is not None or g.Away_Defensive_Anchor_Out is not None
+        anchor_home_pts = cfg["anchor_out_points"] if g.Away_Defensive_Anchor_Out is True else 0.0
+        anchor_away_pts = cfg["anchor_out_points"] if g.Home_Defensive_Anchor_Out is True else 0.0
+        anchor_adj = anchor_home_pts + anchor_away_pts
+
+        referee_known = pd.notna(g.Ref_Avg_Fouls) and pd.notna(g.League_Ref_Foul_P75)
+        referee_top = bool(referee_known and g.Ref_Avg_Fouls >= g.League_Ref_Foul_P75)
+        referee_adj = cfg["referee_top_quartile_points"] if referee_top else 0.0
+
+        rivalry_known = g.Divisional_Rivalry is not None
+        rivalry_adj = cfg["rivalry_points"] if g.Divisional_Rivalry is True else 0.0
+
+        venue = str(g.Venue).strip().lower()
+        altitude_known = bool(venue)
+        altitude_adj = cfg["altitude_points"] if any(x in venue for x in ["denver", "salt lake", "utah"]) else 0.0
+
+        game_script_known = pd.notna(g.Expected_Game_Script_Pts)
+        game_script_adj = float(g.Expected_Game_Script_Pts) if game_script_known else 0.0
+
+        total_adjustment = anchor_adj + referee_adj + rivalry_adj + altitude_adj + game_script_adj
+        projected_total = baseline + total_adjustment
+
+        # Reverse line movement is a separate market signal; never enters projection.
+        rlm = "UNKNOWN"
+        public_side = "UNKNOWN"
+        if pd.notna(g.Public_Over_Pct) and pd.notna(g.Public_Under_Pct):
+            if g.Public_Over_Pct >= cfg["rlm_public_threshold_pct"]:
+                public_side = "OVER"
+            elif g.Public_Under_Pct >= cfg["rlm_public_threshold_pct"]:
+                public_side = "UNDER"
+            else:
+                public_side = "NO_DOMINANT_SIDE"
+        if pd.notna(g.Opening_Total) and pd.notna(g.Current_Total) and public_side != "UNKNOWN":
+            delta = g.Current_Total - g.Opening_Total
+            if public_side == "OVER" and delta < 0:
+                rlm = "UNDER (reverse line movement)"
+            elif public_side == "UNDER" and delta > 0:
+                rlm = "OVER (reverse line movement)"
+            elif public_side in {"OVER", "UNDER"} and delta != 0:
+                rlm = f"LINE MOVES WITH PUBLIC ({public_side})"
+            elif delta == 0:
+                rlm = "NO LINE MOVEMENT"
+            else:
+                rlm = "NO CONTRADICTION"
+
+        market_edge = np.nan
+        market_lean = "UNKNOWN"
+        if pd.notna(g.Current_Total):
+            market_edge = projected_total - g.Current_Total
+            market_lean = "OVER" if market_edge > 0 else ("UNDER" if market_edge < 0 else "NO EDGE")
+
+        projected_margin = home_base_pts - away_base_pts
+        blowout_risk = "HIGH" if abs(projected_margin) >= cfg["blowout_margin_threshold"] else "NOT HIGH"
+        if pd.isna(g.Late_Foul_Risk):
+            late_foul = "UNKNOWN"
+        else:
+            late_foul = "ELEVATED" if g.Late_Foul_Risk else "NOT ELEVATED"
+        travel_signal = "UNKNOWN"
+        if g.East_to_West_Travel is not None:
+            travel_signal = "EAST-TO-WEST" if g.East_to_West_Travel else "NO EAST-TO-WEST TRAVEL"
+        first_half_signal = "UNKNOWN"
+        if g.First_Half_Travel_Spot is not None:
+            first_half_signal = "FIRST-HALF TRAVEL SPOT" if g.First_Half_Travel_Spot else "NO FIRST-HALF TRAVEL SPOT"
+
+        quality = []
+        if not b2b_known: quality.append("B2B status incomplete")
+        if not elite_known: quality.append("elite-defence status incomplete")
+        if not anchor_known: quality.append("defensive-anchor availability incomplete")
+        if not referee_known: quality.append("referee data incomplete")
+        if not rivalry_known: quality.append("rivalry status unknown")
+        if not altitude_known: quality.append("venue unknown")
+        if not game_script_known: quality.append("game-script points not supplied")
+        if pd.isna(g.Opening_Total) or pd.isna(g.Current_Total) or public_side == "UNKNOWN":
+            quality.append("RLM data incomplete")
+        rows.append({
+            "Game_ID": g.Game_ID, "Game_Date": g.Game_Date, "Home_Team": g.Home_Team,
+            "Away_Team": g.Away_Team, "Projected_Possessions": projected_possessions,
+            "Pace_Base": pace_base, "Pace_Adjustment_Pct": -pace_reduction_pct,
+            "Home_Projected_Efficiency": home_eff, "Away_Projected_Efficiency": away_eff,
+            "Home_Base_Points": home_base_pts, "Away_Base_Points": away_base_pts,
+            "Baseline_Total": baseline, "Defensive_Anchor_Adjustment": anchor_adj,
+            "Referee_Adjustment": referee_adj, "Rivalry_Adjustment": rivalry_adj,
+            "Altitude_Adjustment": altitude_adj, "Game_Script_Adjustment": game_script_adj,
+            "Total_Adjustment": total_adjustment, "Projected_Total": projected_total,
+            "Projected_Margin": projected_margin, "Blowout_Risk": blowout_risk,
+            "Late_Foul_Risk": late_foul, "Travel_Signal": travel_signal,
+            "First_Half_Travel_Signal": first_half_signal, "Public_Side": public_side,
+            "Reverse_Line_Movement": rlm, "Current_Total": g.Current_Total,
+            "Model_Market_Difference": market_edge, "Market_Lean": market_lean,
+            "Data_Quality_Warnings": "; ".join(quality) if quality else "No missing optional inputs detected",
+        })
+    return pd.DataFrame(rows)
+
+
+def template_frame() -> pd.DataFrame:
+    return pd.DataFrame([{
+        "Game_ID": "EXAMPLE_001", "Game_Date": "2026-12-22",
+        "Home_Team": "HOME", "Away_Team": "AWAY",
+        "Home_Pace": 99.0, "Away_Pace": 97.0,
+        "Home_ORtg_Recent": 115.0, "Away_ORtg_Recent": 112.0,
+        "Home_DRtg_Recent": 111.0, "Away_DRtg_Recent": 113.0,
+        "Home_B2B": "", "Away_B2B": "",
+        "Home_Elite_Defense": "", "Away_Elite_Defense": "",
+        "Home_Defensive_Anchor_Out": "", "Away_Defensive_Anchor_Out": "",
+        "Ref_Avg_Fouls": "", "League_Ref_Foul_P75": "",
+        "Divisional_Rivalry": "", "Venue": "",
+        "East_to_West_Travel": "", "First_Half_Travel_Spot": "",
+        "Expected_Game_Script_Pts": "", "Late_Foul_Risk": "",
+        "Opening_Total": "", "Current_Total": "",
+        "Public_Over_Pct": "", "Public_Under_Pct": "",
+    }])
