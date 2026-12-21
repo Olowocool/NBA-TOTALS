@@ -45,6 +45,7 @@ def test_pregame_modifiers_are_visible_and_additive_after_baseline():
     expected_pace = 98.0 * (1 - 0.015)
     assert result.loc[0, "Projected_Possessions"] == pytest.approx(expected_pace)
     assert result.loc[0, "Defensive_Anchor_Adjustment"] == pytest.approx(1.5)
+    assert result.loc[0, "Away_Context_Points_Adjustment"] == pytest.approx(1.5)
     assert result.loc[0, "Referee_Adjustment"] == pytest.approx(1.5)
     assert result.loc[0, "Rivalry_Adjustment"] == pytest.approx(-1.5)
     assert result.loc[0, "Altitude_Adjustment"] == pytest.approx(3.0)
@@ -93,6 +94,7 @@ def test_role_player_impact_and_three_in_four_are_reported():
     )
     result = project_totals(game)
     assert result.loc[0, "Role_Player_Absence_Adjustment"] == pytest.approx(1.25)
+    assert result.loc[0, "Away_Context_Points_Adjustment"] == pytest.approx(1.25)
     assert result.loc[0, "Three_Games_In_Four_Nights"] == "3 GAMES IN 4 NIGHTS: HOME"
 
 
