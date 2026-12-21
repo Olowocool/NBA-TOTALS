@@ -306,7 +306,9 @@ def project_totals(frame: pd.DataFrame, settings: dict | None = None) -> pd.Data
             g.Away_Foul_Drawing_Defender_Out, g.Home_Elite_Perimeter_Defender_Out, g.Away_Elite_Perimeter_Defender_Out])
             or bool(g.Home_Absent_Player_Names) or bool(g.Away_Absent_Player_Names))
         if injury_inputs_present and pd.isna(g.Injury_Observed_At): quality.append("injury observation timestamp missing")
-        ref_inputs_present = pd.notna(g.Ref_Avg_Fouls) or pd.notna(g.League_Ref_Foul_P75) or bool(g.Ref_Crew)
+        ref_inputs_present = any(pd.notna(v) for v in [g.Ref_Avg_Fouls, g.League_Ref_Foul_P75,
+            g.Ref_Avg_FTA, g.League_Ref_FTA_P75, g.Home_FTA_per100_Recent,
+            g.Away_FTA_per100_Recent, g.League_FTA_per100_Avg]) or bool(g.Ref_Crew)
         if ref_inputs_present and pd.isna(g.Ref_Observed_At): quality.append("referee observation timestamp missing")
         market_inputs_present = any(pd.notna(v) for v in [g.Opening_Total, g.Current_Total, g.Public_Over_Pct,
             g.Public_Under_Pct, g.Public_Over_Money_Pct, g.Public_Under_Money_Pct, g.Over_Odds, g.Under_Odds])
@@ -337,7 +339,12 @@ def project_totals(frame: pd.DataFrame, settings: dict | None = None) -> pd.Data
             "Away_Absent_Player_Names": g.Away_Absent_Player_Names,
             "Home_Absent_Role_Notes": g.Home_Absent_Role_Notes,
             "Away_Absent_Role_Notes": g.Away_Absent_Role_Notes,
-            "Ref_Crew": g.Ref_Crew, "Home_Team": g.Home_Team,
+            "Ref_Crew": g.Ref_Crew, "Ref_Avg_Fouls": g.Ref_Avg_Fouls,
+            "League_Ref_Foul_P75": g.League_Ref_Foul_P75, "Ref_Avg_FTA": g.Ref_Avg_FTA,
+            "League_Ref_FTA_P75": g.League_Ref_FTA_P75,
+            "Home_FTA_per100_Recent": g.Home_FTA_per100_Recent,
+            "Away_FTA_per100_Recent": g.Away_FTA_per100_Recent,
+            "League_FTA_per100_Avg": g.League_FTA_per100_Avg, "Home_Team": g.Home_Team,
             "Away_Team": g.Away_Team, "Projected_Possessions": projected_possessions,
             "Pace_Base": pace_base, "Pace_Adjustment_Pct": -pace_reduction_pct,
             "Home_Projected_Efficiency": home_eff, "Away_Projected_Efficiency": away_eff,
