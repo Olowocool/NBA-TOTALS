@@ -13,7 +13,7 @@ streamlit run app.py
 
 The app has an on-demand DunkAPI REST integration. It does not poll in the background. A user must press **Fetch live NBA slate** for a selected NBA date before the app makes provider requests.
 
-Configure `DUNKAPI_API_KEY` as a private environment variable in the deployment. Do not place the key in source code, a CSV, or a committed `.env` file.
+Configure `DUNKAPI_API_KEY` as a private environment variable in the deployment. Do not place the key in source code, a CSV, or a committed `.env` file.\n\nFor referee history, configure `SPORTQUANTA_API_TOKEN` as a separate private environment variable. The token must belong to a SportQuanta workspace with the paid NBA stats entitlement. The app makes one referee-history request per NBA season represented in the fetched slate (not one request per game).
 
 The live fetch currently imports:
 
@@ -22,7 +22,7 @@ The live fetch currently imports:
 | Schedule | DunkAPI `get_schedule`: game ID, teams, date, UTC tip-off, venue |
 | Pace and efficiency | DunkAPI `get_team_stats`: each team's last 10 completed games before the selected date |
 | Injuries | DunkAPI `get_injuries`: current official status and player names reported out/doubtful/inactive |
-| Referee assignment | DunkAPI `get_officials`: assigned crew names per scheduled game |
+| Referee assignment | DunkAPI `get_officials`: assigned crew names per scheduled game |\n| Referee historical rates | SportQuanta `/v1/nba/referees?season=...`: individual officials’ season fouls/game and FTA/game, plus league comparisons |
 | Travel and fatigue | DunkAPI `get_rest_and_travel`: rest, back-to-back, 3-in-4, distance and time-zone movement where present |
 | Market totals | DunkAPI `get_odds`: median opening/current totals and Over/Under prices where available |
 
@@ -33,11 +33,11 @@ The refresh estimate is 24 credits plus 5 credits per scheduled game: schedule (
 These remain explicitly UNKNOWN and are not fabricated:
 
 - Public ticket/bet percentages and money percentages. The DunkAPI odds feed does not provide them, so a genuine public-share reverse-line-movement signal cannot yet be calculated.
-- Historical foul and free-throw tendencies for the assigned referee crew. The crew names are imported, but the current refresh does not make additional per-official history calls.
+- Game-level historical foul and free-throw tendencies for the assigned referee crew. SportQuanta returns per-official season aggregates, not historical crew-combination game aggregates. The app matches the assigned officials by name, averages their individual rates, and compares that proxy with the 75th percentile across all returned officials. The UI and exported fields label this as an individual-rate proxy; unmatched names and minimum official sample size are exposed. This is not a true crew-specific game average.
 - Player role classifications and quantified point impacts. Injury names/statuses are imported; no role or points impact is guessed from a name.
 - Game-script, garbage-time and late-foul point adjustments. These remain blank unless explicitly supplied.
 
-The live integration therefore populates the supported schedule, recent team-stat, injury, referee-assignment, travel and market-total fields; it does not claim that all six research factors are fully sourced yet.
+The live integration therefore populates the supported schedule, recent team-stat, injury, referee-assignment, referee-history proxy (when entitled), travel and market-total fields; it does not claim that all six research factors are fully sourced yet.
 
 ## CSV input
 
