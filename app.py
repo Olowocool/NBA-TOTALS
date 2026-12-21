@@ -127,7 +127,8 @@ with tab_model:
             factor_cols = [
                 "Game_ID", "Pace_Base", "Pace_Adjustment_Pct", "Projected_Possessions",
                 "Home_Projected_Efficiency", "Away_Projected_Efficiency",
-                "Home_Base_Points", "Away_Base_Points", "Baseline_Total",
+                "Home_Base_Points", "Away_Base_Points", "Home_Context_Points_Adjustment",
+                "Away_Context_Points_Adjustment", "Baseline_Total",
                 "Defensive_Anchor_Adjustment", "Referee_Adjustment",
                 "Rivalry_Adjustment", "Altitude_Adjustment", "Game_Script_Adjustment",
                 "Role_Player_Absence_Adjustment", "Garbage_Time_Adjustment", "Late_Foul_Adjustment", "Total_Adjustment", "Projected_Total",
