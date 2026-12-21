@@ -166,7 +166,7 @@ def project_totals(frame: pd.DataFrame, settings: dict | None = None) -> pd.Data
         "referee_top_quartile_points": 1.5,
         "rivalry_points": -1.5,
         "altitude_points": 3.0,
-        "rlm_public_threshold_pct": 70.0,
+        "rlm_public_threshold_pct": 75.0,
         "blowout_margin_threshold": 15.0,
     }
     if settings:
