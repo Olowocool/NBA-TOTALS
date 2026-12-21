@@ -55,4 +55,5 @@ def test_assigned_official_rates_are_matched_and_compared_with_population_p75():
     assert result["Ref_Officials_Unmatched"] == "Unknown Official"
     assert result["Ref_Stats_Games_Min"] == 35
     assert result["Ref_Stats_Method"].startswith("Mean of matched officials")
-    assert result["League_Ref_Foul_P75"] > result["Ref_Avg_Fouls"]
+    assert result["Ref_Avg_Fouls"] > result["League_Ref_Foul_P75"]
+    assert result["Ref_Avg_FTA"] > result["League_Ref_FTA_P75"]
