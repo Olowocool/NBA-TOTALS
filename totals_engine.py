@@ -134,10 +134,10 @@ def project_totals(frame: pd.DataFrame, settings: dict | None = None) -> pd.Data
     for _, g in df.iterrows():
         pace_base = (g.Home_Pace + g.Away_Pace) / 2.0
         pace_reductions = []
-        b2b_known = g.Home_B2B is not None or g.Away_B2B is not None
+        b2b_known = g.Home_B2B is not None and g.Away_B2B is not None
         if g.Home_B2B is True or g.Away_B2B is True:
             pace_reductions.append(("Back-to-back pace adjustment", cfg["b2b_pace_reduction_pct"]))
-        elite_known = g.Home_Elite_Defense is not None or g.Away_Elite_Defense is not None
+        elite_known = g.Home_Elite_Defense is not None and g.Away_Elite_Defense is not None
         if g.Home_Elite_Defense is True or g.Away_Elite_Defense is True:
             pace_reductions.append(("Elite-defence pace adjustment", cfg["elite_defense_pace_reduction_pct"]))
         pace_multiplier = 1.0
@@ -153,7 +153,7 @@ def project_totals(frame: pd.DataFrame, settings: dict | None = None) -> pd.Data
         baseline = home_base_pts + away_base_pts
 
         # Role-aware defensive absences: the bonus goes to the opponent.
-        anchor_known = g.Home_Defensive_Anchor_Out is not None or g.Away_Defensive_Anchor_Out is not None
+        anchor_known = g.Home_Defensive_Anchor_Out is not None and g.Away_Defensive_Anchor_Out is not None
         anchor_home_pts = cfg["anchor_out_points"] if g.Away_Defensive_Anchor_Out is True else 0.0
         anchor_away_pts = cfg["anchor_out_points"] if g.Home_Defensive_Anchor_Out is True else 0.0
         anchor_adj = anchor_home_pts + anchor_away_pts
@@ -248,6 +248,8 @@ def project_totals(frame: pd.DataFrame, settings: dict | None = None) -> pd.Data
         role_flags = [g.Home_Key_Rebounder_Out, g.Away_Key_Rebounder_Out,
                       g.Home_Foul_Drawing_Defender_Out, g.Away_Foul_Drawing_Defender_Out,
                       g.Home_Elite_Perimeter_Defender_Out, g.Away_Elite_Perimeter_Defender_Out]
+        if not all(flag is not None for flag in role_flags):
+            quality.append("role-player availability flags incomplete")
         if any(flag is True for flag in role_flags) and not (home_role_impact_known or away_role_impact_known):
             quality.append("role-player injury impact estimate missing")
         if g.Home_3in4 is None or g.Away_3in4 is None: quality.append("3-in-4 fatigue status incomplete")
