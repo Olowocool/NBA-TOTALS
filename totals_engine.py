@@ -326,7 +326,11 @@ def project_totals(frame: pd.DataFrame, settings: dict | None = None) -> pd.Data
             market_edge = projected_total - g.Current_Total
             market_lean = "OVER" if market_edge > 0 else ("UNDER" if market_edge < 0 else "NO EDGE")
 
-        projected_margin = (home_base_pts + home_context_points) - (away_base_pts + away_context_points)
+        projected_margin = (
+            projected_possessions * home_eff / 100.0 + home_context_points
+        ) - (
+            projected_possessions * away_eff / 100.0 + away_context_points
+        )
         blowout_risk = "NOT HIGH"
         if abs(projected_margin) >= cfg["blowout_margin_threshold"]:
             if projected_margin > 0 and g.Home_B2B is True:
@@ -430,7 +434,7 @@ def project_totals(frame: pd.DataFrame, settings: dict | None = None) -> pd.Data
             "Unadjusted_Base_Total": unadjusted_base_total,
             "Fatigue_Pace_Points_Adjustment": fatigue_pace_adj,
             "Factor_1_Status": "CALCULATED",
-            "Factor_1_Inputs": f"pace={pace_base:.2f}; home_eff={home_eff:.2f}; away_eff={away_eff:.2f}; elite_defence_reduction={elite_reduction:.2f}%",
+            "Factor_1_Inputs": f"pace={pace_base:.2f}; home_eff={home_eff:.2f}; away_eff={away_eff:.2f}; elite_defence_flags={g.Home_Elite_Defense}/{g.Away_Elite_Defense}; elite_defence_reduction={elite_reduction:.2f}%",
             "Factor_1_Points_Contribution": unadjusted_base_total,
             "Factor_2_Status": factor2_status,
             "Factor_2_Inputs": f"absent_home={g.Home_Absent_Player_Names or 'none listed'}; absent_away={g.Away_Absent_Player_Names or 'none listed'}; anchor_flags={g.Home_Defensive_Anchor_Out}/{g.Away_Defensive_Anchor_Out}; role_flags={g.Home_Key_Rebounder_Out}/{g.Home_Foul_Drawing_Defender_Out}/{g.Home_Elite_Perimeter_Defender_Out}|{g.Away_Key_Rebounder_Out}/{g.Away_Foul_Drawing_Defender_Out}/{g.Away_Elite_Perimeter_Defender_Out}; role_impacts={g.Home_Role_Absence_Pts_Impact}/{g.Away_Role_Absence_Pts_Impact}",
