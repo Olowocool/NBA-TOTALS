@@ -116,7 +116,7 @@ with tab_method:
         "- **Pace:** average team pace, reduced for supplied back-to-back and elite-defence flags.\n"
         "- **Efficiency:** recent offensive rating is paired with the opponent's recent defensive rating.\n"
         "- **Player availability:** live injury names/statuses are imported. Role classifications and point impacts remain UNKNOWN until supported by role-level evidence; no player impact is guessed from a name.\n"
-        "- **Referees:** live crew assignments are imported. Crew foul/FTA tendencies remain UNKNOWN until their historical per-official data is loaded.\n"
+        "- **Referees:** live crew assignments are imported. SportQuanta per-official season foul/FTA rates are matched and averaged as an explicitly labelled proxy, not a game-level crew average, when the token is configured.\n"
         "- **Rivalry / altitude:** divisional matchups are identified from NBA division membership; Denver/Salt Lake venues trigger the configured altitude adjustment.\n"
         "- **Fatigue / travel:** live back-to-back, 3-in-4, travel distance and time-zone signals are imported when supplied by the feed.\n"
         "- **Game script / garbage time / late fouling:** remain UNKNOWN unless explicit supported inputs are supplied."
