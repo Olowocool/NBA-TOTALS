@@ -28,7 +28,9 @@ OPTIONAL_DEFAULTS = {
     "East_to_West_Travel": pd.NA,
     "First_Half_Travel_Spot": pd.NA,
     "Expected_Game_Script_Pts": np.nan,
+    "Garbage_Time_Adjustment_Pts": np.nan,
     "Late_Foul_Risk": pd.NA,
+    "Late_Foul_Adjustment_Pts": np.nan,
     "Opening_Total": np.nan,
     "Current_Total": np.nan,
     "Public_Over_Pct": np.nan,
@@ -43,7 +45,8 @@ BOOL_COLS = [
 NUMERIC_COLS = [
     "Home_Pace", "Away_Pace", "Home_ORtg_Recent", "Away_ORtg_Recent",
     "Home_DRtg_Recent", "Away_DRtg_Recent", "Ref_Avg_Fouls",
-    "League_Ref_Foul_P75", "Expected_Game_Script_Pts", "Opening_Total",
+    "League_Ref_Foul_P75", "Expected_Game_Script_Pts", "Garbage_Time_Adjustment_Pts",
+    "Late_Foul_Adjustment_Pts", "Opening_Total",
     "Current_Total", "Public_Over_Pct", "Public_Under_Pct",
 ]
 
@@ -119,8 +122,11 @@ def project_totals(frame: pd.DataFrame, settings: dict | None = None) -> pd.Data
         elite_known = g.Home_Elite_Defense is not None or g.Away_Elite_Defense is not None
         if g.Home_Elite_Defense is True or g.Away_Elite_Defense is True:
             pace_reductions.append(("Elite-defence pace adjustment", cfg["elite_defense_pace_reduction_pct"]))
-        pace_reduction_pct = sum(v for _, v in pace_reductions)
-        projected_possessions = pace_base * (1 - pace_reduction_pct / 100.0)
+        pace_multiplier = 1.0
+        for _, reduction in pace_reductions:
+            pace_multiplier *= (1 - reduction / 100.0)
+        pace_reduction_pct = (1.0 - pace_multiplier) * 100.0
+        projected_possessions = pace_base * pace_multiplier
 
         home_eff = (g.Home_ORtg_Recent + g.Away_DRtg_Recent) / 2.0
         away_eff = (g.Away_ORtg_Recent + g.Home_DRtg_Recent) / 2.0
@@ -147,8 +153,13 @@ def project_totals(frame: pd.DataFrame, settings: dict | None = None) -> pd.Data
 
         game_script_known = pd.notna(g.Expected_Game_Script_Pts)
         game_script_adj = float(g.Expected_Game_Script_Pts) if game_script_known else 0.0
+        garbage_time_known = pd.notna(g.Garbage_Time_Adjustment_Pts)
+        garbage_time_adj = float(g.Garbage_Time_Adjustment_Pts) if garbage_time_known else 0.0
+        late_foul_adj = float(g.Late_Foul_Adjustment_Pts) if pd.notna(g.Late_Foul_Adjustment_Pts) else 0.0
+        late_foul_points_known = pd.notna(g.Late_Foul_Adjustment_Pts)
 
-        total_adjustment = anchor_adj + referee_adj + rivalry_adj + altitude_adj + game_script_adj
+        total_adjustment = (anchor_adj + referee_adj + rivalry_adj + altitude_adj +
+                            game_script_adj + garbage_time_adj + late_foul_adj)
         projected_total = baseline + total_adjustment
 
         # Reverse line movement is a separate market signal; never enters projection.
@@ -201,6 +212,8 @@ def project_totals(frame: pd.DataFrame, settings: dict | None = None) -> pd.Data
         if not rivalry_known: quality.append("rivalry status unknown")
         if not altitude_known: quality.append("venue unknown")
         if not game_script_known: quality.append("game-script points not supplied")
+        if not garbage_time_known: quality.append("garbage-time points not supplied")
+        if not late_foul_points_known: quality.append("late-foul points not supplied")
         if pd.isna(g.Opening_Total) or pd.isna(g.Current_Total) or public_side == "UNKNOWN":
             quality.append("RLM data incomplete")
         rows.append({
@@ -212,6 +225,7 @@ def project_totals(frame: pd.DataFrame, settings: dict | None = None) -> pd.Data
             "Baseline_Total": baseline, "Defensive_Anchor_Adjustment": anchor_adj,
             "Referee_Adjustment": referee_adj, "Rivalry_Adjustment": rivalry_adj,
             "Altitude_Adjustment": altitude_adj, "Game_Script_Adjustment": game_script_adj,
+            "Garbage_Time_Adjustment": garbage_time_adj, "Late_Foul_Adjustment": late_foul_adj,
             "Total_Adjustment": total_adjustment, "Projected_Total": projected_total,
             "Projected_Margin": projected_margin, "Blowout_Risk": blowout_risk,
             "Late_Foul_Risk": late_foul, "Travel_Signal": travel_signal,
@@ -236,7 +250,8 @@ def template_frame() -> pd.DataFrame:
         "Ref_Avg_Fouls": "", "League_Ref_Foul_P75": "",
         "Divisional_Rivalry": "", "Venue": "",
         "East_to_West_Travel": "", "First_Half_Travel_Spot": "",
-        "Expected_Game_Script_Pts": "", "Late_Foul_Risk": "",
+        "Expected_Game_Script_Pts": "", "Garbage_Time_Adjustment_Pts": "",
+        "Late_Foul_Risk": "", "Late_Foul_Adjustment_Pts": "",
         "Opening_Total": "", "Current_Total": "",
         "Public_Over_Pct": "", "Public_Under_Pct": "",
     }])
