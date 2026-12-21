@@ -163,7 +163,7 @@ def _index_travel(travel_data: dict[str, Any]) -> dict[tuple[str, str], dict[str
         game_id = str(_first(row, "game_id", "id", default=""))
         # The date-slate response is expected to expose home/away team contexts.
         for side in ("home", "away"):
-            context = row.get(side)
+            context = _first(row, side, f"{side}_context", f"{side}_team")
             if isinstance(context, dict):
                 code = str(_first(context, "abbrev", "team_abbrev", "team", default="")).upper()
                 if isinstance(context.get("team"), dict):
@@ -230,9 +230,22 @@ def fetch_live_games(game_date: date | str) -> tuple[pd.DataFrame, dict[str, Any
         raise LiveDataError(f"No scheduled NBA games were returned for {day}.")
 
     stats = client.call("get_team_stats", league="nba", season_type="regular", last=10, before=day)
-    injuries = client.call("get_injuries", league="nba", date=day)
-    travel = client.call("get_rest_and_travel", league="nba", date=day)
-    odds = client.call("get_odds", league="nba", date=day)
+    feed_errors = {}
+    try:
+        injuries = client.call("get_injuries", league="nba", date=day)
+    except LiveDataError as exc:
+        injuries = {}
+        feed_errors["injuries"] = str(exc)
+    try:
+        travel = client.call("get_rest_and_travel", league="nba", date=day)
+    except LiveDataError as exc:
+        travel = {}
+        feed_errors["travel"] = str(exc)
+    try:
+        odds = client.call("get_odds", league="nba", date=day)
+    except LiveDataError as exc:
+        odds = {}
+        feed_errors["odds"] = str(exc)
     stats_by_team = _index_team_stats(stats)
     injuries_by_team = _index_injuries(injuries)
     travel_by_game_team = _index_travel(travel)
@@ -275,6 +288,8 @@ def fetch_live_games(game_date: date | str) -> tuple[pd.DataFrame, dict[str, Any
             opening_total = _median_field(books, "total_open")
             over_odds = _median_field(books, "over_odds")
             under_odds = _median_field(books, "under_odds")
+            if current_total is None and isinstance(game.get("line"), dict):
+                current_total = _as_float(_first(game["line"], "total"))
 
         try:
             official_data = client.call("get_officials", game_id=game_id, league="nba")
@@ -394,6 +409,7 @@ def fetch_live_games(game_date: date | str) -> tuple[pd.DataFrame, dict[str, Any
         "credits_used_reported": client.credits_used,
         "credits_remaining": client.credits_remaining,
         "official_status": official_status,
+        "feed_errors": feed_errors,
         "unavailable_inputs": [
             "Public ticket/bet percentages and money percentages (not provided by the connected DunkAPI endpoints).",
             "Referee crew foul/FTA tendencies (crew names are supplied; historical per-official tendencies are not queried automatically).",
