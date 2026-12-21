@@ -372,7 +372,10 @@ def fetch_live_games(game_date: date | str) -> tuple[pd.DataFrame, dict[str, Any
             "League_FTA_per100_Avg": league_fta_avg,
             "Injury_Observed_At": fetched_at,
             "Ref_Observed_At": fetched_at if crew else None,
-            "Market_Observed_At": _first(market_game, "captured_at", default=fetched_at if books else None),
+            "Market_Observed_At": _first(
+                market_game, "captured_at",
+                default=_first(game, "updated_at", default=fetched_at if current_total is not None else None),
+            ),
             "Divisional_Rivalry": divisional,
             "Venue": venue,
             "East_to_West_Travel": east_west,
