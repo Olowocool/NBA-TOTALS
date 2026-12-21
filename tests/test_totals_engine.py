@@ -11,6 +11,7 @@ from totals_engine import project_totals
 def base_game(**updates):
     row = {
         "Game_ID": "G1", "Game_Date": "2026-12-22",
+        "Tipoff_UTC": "2026-12-23T00:00:00Z", "Stats_Observed_At": "2026-12-22T20:00:00Z",
         "Home_Team": "HOME", "Away_Team": "AWAY",
         "Home_Pace": 99.0, "Away_Pace": 97.0,
         "Home_ORtg_Recent": 115.0, "Away_ORtg_Recent": 112.0,
@@ -117,3 +118,24 @@ def test_three_in_four_and_east_to_west_emit_over_leans():
     result = project_totals(game)
     assert result.loc[0, "Fatigue_Over_Lean"] == "OVER LEAN: 3 GAMES IN 4 NIGHTS"
     assert result.loc[0, "First_Half_Travel_Lean"] == "1H OVER LEAN: EAST-TO-WEST TRAVEL SPOT"
+
+def test_post_tip_stats_timestamp_is_rejected():
+    with pytest.raises(ValueError, match="strictly before Tipoff_UTC"):
+        project_totals(base_game(Stats_Observed_At="2026-12-23T00:00:00Z"))
+
+
+def test_injury_and_referee_timestamps_are_preserved():
+    result = project_totals(base_game(
+        Home_Absent_Player_Names="Backup Center",
+        Home_Key_Rebounder_Out="TRUE",
+        Home_Role_Absence_Pts_Impact=1.0,
+        Injury_Observed_At="2026-12-22T22:00:00Z",
+        Ref_Crew="Crew A",
+        Ref_Avg_Fouls=22,
+        League_Ref_Foul_P75=20,
+        Ref_Observed_At="2026-12-22T22:30:00Z",
+    ))
+    assert result.loc[0, "Home_Absent_Player_Names"] == "Backup Center"
+    assert result.loc[0, "Ref_Crew"] == "Crew A"
+    assert "injury observation timestamp missing" not in result.loc[0, "Data_Quality_Warnings"]
+    assert "referee observation timestamp missing" not in result.loc[0, "Data_Quality_Warnings"]
