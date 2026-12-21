@@ -76,6 +76,8 @@ with tab_inputs:
             f"Credits remaining: {live_meta.get('credits_remaining', 'not supplied')}"
         )
         st.dataframe(st.session_state["live_games"], use_container_width=True, hide_index=True)
+        for feed, error in live_meta.get("feed_errors", {}).items():
+            st.warning(f"{feed} feed did not return data: {error}")
         for item in live_meta.get("unavailable_inputs", []):
             st.warning(item)
 
