@@ -64,14 +64,14 @@ with tab_method:
     st.latex(r"P_{projected}=P_{base}\times(1-r_{B2B}/100)\times(1-r_{EliteDef}/100)")
     st.latex(r"ORtg_H^*=\frac{ORtg_H+DRtg_A}{2},\quad ORtg_A^*=\frac{ORtg_A+DRtg_H}{2}")
     st.latex(r"T_{base}=P_{projected}\times\frac{ORtg_H^*+ORtg_A^*}{100}")
-    st.latex(r"T_{final}=T_{base}+I_{anchor}+I_{ref}+I_{rivalry}+I_{altitude}+I_{script}")
+    st.latex(r"T_{final}=T_{base}+I_{anchor}+I_{ref}+I_{rivalry}+I_{altitude}+I_{script}+I_{garbage}+I_{latefoul}")
     st.markdown(
         "- **Pace:** average team pace, reduced for supplied back-to-back and elite-defence flags.\n"
         "- **Efficiency:** recent offensive rating is paired with the opponent's recent defensive rating.\n"
         "- **Defensive anchor:** adds points to the opposing side when an anchor is marked out.\n"
         "- **Referees:** adds the configured adjustment when crew average fouls meet/exceed the supplied league 75th percentile.\n"
         "- **Rivalry / altitude:** applies the configured divisional and Denver/Salt Lake adjustments.\n"
-        "- **Game script:** accepts an explicitly supplied points adjustment; it does not invent one. Projected margin also flags potential blowout risk.\n"
+        "- **Game script / garbage time / late fouling:** accepts separate, explicitly supplied points adjustments; it does not invent one. Projected margin flags potential blowout risk, while late-foul risk is separately displayed.\n"
         "- **Travel:** displays East-to-West and first-half travel signals separately. No unsupported full-game point adjustment is assumed."
     )
     st.subheader("Reverse line movement")
@@ -118,7 +118,7 @@ with tab_model:
                 "Home_Base_Points", "Away_Base_Points", "Baseline_Total",
                 "Defensive_Anchor_Adjustment", "Referee_Adjustment",
                 "Rivalry_Adjustment", "Altitude_Adjustment", "Game_Script_Adjustment",
-                "Total_Adjustment", "Projected_Total",
+                "Garbage_Time_Adjustment", "Late_Foul_Adjustment", "Total_Adjustment", "Projected_Total",
             ]
             st.dataframe(result[factor_cols].round(3), use_container_width=True, hide_index=True)
             st.subheader("Situational and market signals")
