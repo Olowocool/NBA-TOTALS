@@ -1,4 +1,5 @@
-from datetime import date
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 import pandas as pd
 import streamlit as st
@@ -47,7 +48,7 @@ with tab_inputs:
         "schedule, recent team pace/efficiency, injury report, rest/travel context, referee "
         "assignments and sportsbook totals. No background polling is performed."
     )
-    live_date = st.date_input("NBA game date (US Eastern)", value=date.today(), key="live_game_date")
+    live_date = st.date_input("NBA game date (US Eastern)", value=datetime.now(ZoneInfo("America/New_York")).date(), key="live_game_date")
     st.caption(
         "Estimated DunkAPI usage: 24 credits + 5 credits per scheduled game "
         "(schedule 2, injuries 2, team stats 5, travel 5, daily odds 10, officials 5 per game). "
