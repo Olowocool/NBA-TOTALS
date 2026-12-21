@@ -64,15 +64,15 @@ with tab_method:
     st.latex(r"P_{projected}=P_{base}\\prod_j(1-r_j/100)")
     st.latex(r"ORtg_H^*=\frac{ORtg_H+DRtg_A}{2},\quad ORtg_A^*=\frac{ORtg_A+DRtg_H}{2}")
     st.latex(r"P_{projected}=P_{base}\\prod_j(1-r_j/100)")
-    st.latex(r"T_{final}=T_{base}+I_{anchor}+I_{ref}+I_{rivalry}+I_{altitude}+I_{script}+I_{garbage}+I_{latefoul}")
+    st.latex(r"T_{final}=T_{base}+I_{anchor}+I_{roles}+I_{ref}+I_{rivalry}+I_{altitude}+I_{script}+I_{garbage}+I_{latefoul}")
     st.markdown(
         "- **Pace:** average team pace, reduced for supplied back-to-back and elite-defence flags.\n"
         "- **Efficiency:** recent offensive rating is paired with the opponent's recent defensive rating.\n"
-        "- **Defensive anchor:** adds points to the opposing side when an anchor is marked out.\n"
+        "- **Player availability:** captures defensive anchors, key rebounders, foul-drawing defenders and elite perimeter defenders. The role-absence point impact is supplied separately and added to the opponent; it is not guessed from a player name alone.\n"
         "- **Referees:** adds the configured adjustment when crew average fouls meet/exceed the supplied league 75th percentile.\n"
         "- **Rivalry / altitude:** applies the configured divisional and Denver/Salt Lake adjustments.\n"
         "- **Game script / garbage time / late fouling:** accepts separate, explicitly supplied points adjustments; it does not invent one. Projected margin flags potential blowout risk, while late-foul risk is separately displayed.\n"
-        "- **Travel:** displays East-to-West and first-half travel signals separately. No unsupported full-game point adjustment is assumed."
+        "- **Fatigue / travel:** displays back-to-back, 3-games-in-4-nights, East-to-West and first-half travel signals. No unsupported full-game travel point adjustment is assumed."
     )
     st.subheader("Reverse line movement")
     st.write(
@@ -118,14 +118,14 @@ with tab_model:
                 "Home_Base_Points", "Away_Base_Points", "Baseline_Total",
                 "Defensive_Anchor_Adjustment", "Referee_Adjustment",
                 "Rivalry_Adjustment", "Altitude_Adjustment", "Game_Script_Adjustment",
-                "Garbage_Time_Adjustment", "Late_Foul_Adjustment", "Total_Adjustment", "Projected_Total",
+                "Role_Player_Absence_Adjustment", "Garbage_Time_Adjustment", "Late_Foul_Adjustment", "Total_Adjustment", "Projected_Total",
             ]
             st.dataframe(result[factor_cols].round(3), use_container_width=True, hide_index=True)
             st.subheader("Situational and market signals")
             signal_cols = [
-                "Game_ID", "Projected_Margin", "Blowout_Risk", "Late_Foul_Risk",
+                "Game_ID", "Projected_Margin", "Blowout_Risk", "Three_Games_In_Four_Nights", "Late_Foul_Risk",
                 "Travel_Signal", "First_Half_Travel_Signal", "Public_Side",
-                "Reverse_Line_Movement", "Data_Quality_Warnings",
+                "Reverse_Line_Movement", "Money_Share_Confirmation", "Data_Quality_Warnings",
             ]
             st.dataframe(result[signal_cols], use_container_width=True, hide_index=True)
             st.caption(
