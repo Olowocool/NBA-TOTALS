@@ -199,10 +199,11 @@ def project_totals(frame: pd.DataFrame, settings: dict | None = None) -> pd.Data
         # elite-defence pace setting. Factor 4 isolates the B2B pace effect.
         factor1_possessions = pace_base * elite_multiplier
         unadjusted_base_total = factor1_possessions * (home_eff + away_eff) / 100.0
-        home_base_pts = projected_possessions * home_eff / 100.0
-        away_base_pts = projected_possessions * away_eff / 100.0
+        home_base_pts = factor1_possessions * home_eff / 100.0
+        away_base_pts = factor1_possessions * away_eff / 100.0
         baseline = home_base_pts + away_base_pts
-        fatigue_pace_adj = baseline - unadjusted_base_total
+        unadjusted_base_total = baseline
+        fatigue_pace_adj = (projected_possessions * (home_eff + away_eff) / 100.0) - baseline
 
         # Role-aware defensive absences: the bonus goes to the opponent.
         anchor_known = g.Home_Defensive_Anchor_Out is not None and g.Away_Defensive_Anchor_Out is not None
@@ -273,7 +274,7 @@ def project_totals(frame: pd.DataFrame, settings: dict | None = None) -> pd.Data
         rlm_money_known = pd.notna(g.Public_Over_Money_Pct) and pd.notna(g.Public_Under_Money_Pct)
         factor6_status = "COMPLETE" if (rlm_core_known and rlm_money_known) else ("PARTIAL" if rlm_core_known else "INCOMPLETE")
 
-        total_adjustment = (anchor_adj + referee_adj + rivalry_adj + altitude_adj +
+        total_adjustment = (fatigue_pace_adj + anchor_adj + referee_adj + rivalry_adj + altitude_adj +
                             game_script_adj + garbage_time_adj + late_foul_adj + role_absence_adj)
         projected_total = baseline + total_adjustment
         factor_adjustments_sum = (fatigue_pace_adj + anchor_adj + role_absence_adj +
