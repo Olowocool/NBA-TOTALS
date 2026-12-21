@@ -210,11 +210,9 @@ def _travel_flags(context: dict[str, Any] | None):
     miles = _as_float(_first(travel, "miles"))
     # Positive shift is eastbound per provider documentation; negative is westbound.
     east_to_west = (zone_shift < 0) if zone_shift is not None else None
+    # Distance alone cannot establish a first-half travel disadvantage:
+    # tip-off timing, prior-night location and circadian context are also needed.
     first_half_travel = None
-    if miles is not None:
-        # Preserve the research's first-half travel signal as a flag only for
-        # meaningful travel; do not add unvalidated full-game points.
-        first_half_travel = miles >= 500
     return b2b, three_in_four, (east_to_west, first_half_travel, miles, zone_shift)
 
 
