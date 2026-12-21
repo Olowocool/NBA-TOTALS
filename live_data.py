@@ -244,15 +244,23 @@ def fetch_live_games(game_date: date | str) -> tuple[pd.DataFrame, dict[str, Any
     except LiveDataError as exc:
         travel = {}
         feed_errors["travel"] = str(exc)
-    try:
-        odds = client.call("get_odds", league="nba", date=day)
-    except LiveDataError as exc:
-        odds = {}
-        feed_errors["odds"] = str(exc)
+    odds_by_teams = {}
+    odds_api_meta = {
+        "provider": "The Odds API",
+        "configured": bool(os.getenv("ODDS_API_KEY", "").strip()),
+        "games_with_totals": 0,
+    }
+    if odds_api_meta["configured"]:
+        try:
+            odds_by_teams, odds_api_meta = fetch_nba_totals(day)
+        except OddsAPIError as exc:
+            feed_errors["odds_api"] = str(exc)
+            odds_api_meta["error"] = str(exc)
+    else:
+        odds_api_meta["error"] = "ODDS_API_KEY is not configured for this research deployment."
     stats_by_team = _index_team_stats(stats)
     injuries_by_team = _index_injuries(injuries)
     travel_by_game_team = _index_travel(travel)
-    odds_by_game = {str(g.get("game_id")): g for g in _list(odds, "games")}
 
     drtg_values = [
         _as_float(_first(row, "def_rating", "defensive_rating", "drtg"))
@@ -281,20 +289,11 @@ def fetch_live_games(game_date: date | str) -> tuple[pd.DataFrame, dict[str, Any
         if not game_id or not home_code or not away_code:
             continue
         home_stats, away_stats = stats_by_team.get(home_code, {}), stats_by_team.get(away_code, {})
-        market_game = odds_by_game.get(game_id, {})
-        books = _list(market_game, "books")
-        if not books and isinstance(game.get("line"), dict):
-            line = game["line"]
-            current_total = _as_float(_first(line, "total"))
-            opening_total = None
-            over_odds = under_odds = None
-        else:
-            current_total = _median_field(books, "total_close", "total")
-            opening_total = _median_field(books, "total_open")
-            over_odds = _median_field(books, "over_odds")
-            under_odds = _median_field(books, "under_odds")
-            if current_total is None and isinstance(game.get("line"), dict):
-                current_total = _as_float(_first(game["line"], "total"))
+        market_game = odds_by_teams.get((home_code, away_code), {})
+        current_total = market_game.get("Current_Total")
+        opening_total = None
+        over_odds = market_game.get("Over_Odds")
+        under_odds = market_game.get("Under_Odds")
 
         try:
             official_data = client.call("get_officials", game_id=game_id, league="nba")
@@ -396,10 +395,10 @@ def fetch_live_games(game_date: date | str) -> tuple[pd.DataFrame, dict[str, Any
             "League_FTA_per100_Avg": league_fta_avg,
             "Injury_Observed_At": fetched_at,
             "Ref_Observed_At": referee_observed_at,
-            "Market_Observed_At": _first(
-                market_game, "captured_at",
-                default=_first(game, "updated_at", default=fetched_at if current_total is not None else None),
-            ),
+            "Market_Observed_At": market_game.get("Odds_API_Observed_At"), 
+            "Odds_API_Bookmaker_Count": market_game.get("Odds_API_Bookmaker_Count"),
+            "Odds_API_Bookmakers": market_game.get("Odds_API_Bookmakers", ""),
+            "Odds_API_Event_ID": market_game.get("Odds_API_Event_ID", ""),
             "Divisional_Rivalry": divisional,
             "Venue": venue,
             "East_to_West_Travel": east_west,
