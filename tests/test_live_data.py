@@ -46,8 +46,9 @@ def test_travel_flags_preserve_unknowns_and_westbound_direction():
     assert b2b is True
     assert three_in_four is False
     assert travel[0] is True
-    assert travel[1] is True
+    assert travel[1] is None
     assert travel[2] == 1200
+    assert travel[3] == -2
 
 
 def test_missing_travel_is_not_assumed():
