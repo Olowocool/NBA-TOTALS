@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 
 REQUIRED = [
-    "Game_ID", "Game_Date", "Home_Team", "Away_Team",
+    "Game_ID", "Game_Date", "Tipoff_UTC", "Stats_Observed_At", "Home_Team", "Away_Team",
     "Home_Pace", "Away_Pace",
     "Home_ORtg_Recent", "Away_ORtg_Recent",
     "Home_DRtg_Recent", "Away_DRtg_Recent",
@@ -21,6 +21,10 @@ OPTIONAL_DEFAULTS = {
     "Away_Elite_Defense": pd.NA,
     "Home_Defensive_Anchor_Out": pd.NA,
     "Away_Defensive_Anchor_Out": pd.NA,
+    "Home_Absent_Player_Names": "",
+    "Away_Absent_Player_Names": "",
+    "Home_Absent_Role_Notes": "",
+    "Away_Absent_Role_Notes": "",
     "Home_Key_Rebounder_Out": pd.NA,
     "Away_Key_Rebounder_Out": pd.NA,
     "Home_Foul_Drawing_Defender_Out": pd.NA,
@@ -31,8 +35,12 @@ OPTIONAL_DEFAULTS = {
     "Away_3in4": pd.NA,
     "Home_Role_Absence_Pts_Impact": np.nan,
     "Away_Role_Absence_Pts_Impact": np.nan,
+    "Ref_Crew": "",
     "Ref_Avg_Fouls": np.nan,
     "League_Ref_Foul_P75": np.nan,
+    "Injury_Observed_At": pd.NaT,
+    "Ref_Observed_At": pd.NaT,
+    "Market_Observed_At": pd.NaT,
     "Divisional_Rivalry": pd.NA,
     "Venue": "",
     "East_to_West_Travel": pd.NA,
@@ -97,12 +105,22 @@ def prepare_games(frame: pd.DataFrame) -> pd.DataFrame:
     for col in BOOL_COLS:
         df[col] = df[col].map(_bool_value)
     df["Game_Date"] = pd.to_datetime(df["Game_Date"], errors="coerce")
+    df["Tipoff_UTC"] = pd.to_datetime(df["Tipoff_UTC"], errors="coerce", utc=True)
+    df["Stats_Observed_At"] = pd.to_datetime(df["Stats_Observed_At"], errors="coerce", utc=True)
+    for col in ["Injury_Observed_At", "Ref_Observed_At", "Market_Observed_At"]:
+        df[col] = pd.to_datetime(df[col], errors="coerce", utc=True)
     for col in ["Home_Team", "Away_Team", "Game_ID"]:
         df[col] = df[col].astype("string").str.strip()
     if df["Game_ID"].isna().any() or df["Game_ID"].duplicated().any():
         raise ValueError("Game_ID must be present and unique for every fixture.")
-    if df[["Game_Date", "Home_Team", "Away_Team"]].isna().any().any():
-        raise ValueError("Game_Date, Home_Team and Away_Team must be present.")
+    if df[["Game_Date", "Tipoff_UTC", "Stats_Observed_At", "Home_Team", "Away_Team"]].isna().any().any():
+        raise ValueError("Game_Date, Tipoff_UTC, Stats_Observed_At, Home_Team and Away_Team must be present.")
+    if (df["Stats_Observed_At"] >= df["Tipoff_UTC"]).any():
+        raise ValueError("Stats_Observed_At must be strictly before Tipoff_UTC.")
+    for col in ["Injury_Observed_At", "Ref_Observed_At", "Market_Observed_At"]:
+        invalid = df[col].notna() & (df[col] >= df["Tipoff_UTC"])
+        if invalid.any():
+            raise ValueError(f"{col} must be strictly before Tipoff_UTC.")
     bad = []
     for c in ["Home_Pace", "Away_Pace", "Home_ORtg_Recent", "Away_ORtg_Recent",
               "Home_DRtg_Recent", "Away_DRtg_Recent"]:
@@ -267,6 +285,16 @@ def project_totals(frame: pd.DataFrame, settings: dict | None = None) -> pd.Data
         if not b2b_known: quality.append("B2B status incomplete")
         if not elite_known: quality.append("elite-defence status incomplete")
         if not anchor_known: quality.append("defensive-anchor availability incomplete")
+        injury_inputs_present = (any(flag is not None for flag in [g.Home_Defensive_Anchor_Out, g.Away_Defensive_Anchor_Out,
+            g.Home_Key_Rebounder_Out, g.Away_Key_Rebounder_Out, g.Home_Foul_Drawing_Defender_Out,
+            g.Away_Foul_Drawing_Defender_Out, g.Home_Elite_Perimeter_Defender_Out, g.Away_Elite_Perimeter_Defender_Out])
+            or bool(str(g.Home_Absent_Player_Names).strip()) or bool(str(g.Away_Absent_Player_Names).strip()))
+        if injury_inputs_present and pd.isna(g.Injury_Observed_At): quality.append("injury observation timestamp missing")
+        ref_inputs_present = pd.notna(g.Ref_Avg_Fouls) or pd.notna(g.League_Ref_Foul_P75) or bool(str(g.Ref_Crew).strip())
+        if ref_inputs_present and pd.isna(g.Ref_Observed_At): quality.append("referee observation timestamp missing")
+        market_inputs_present = any(pd.notna(v) for v in [g.Opening_Total, g.Current_Total, g.Public_Over_Pct,
+            g.Public_Under_Pct, g.Public_Over_Money_Pct, g.Public_Under_Money_Pct, g.Over_Odds, g.Under_Odds])
+        if market_inputs_present and pd.isna(g.Market_Observed_At): quality.append("market observation timestamp missing")
         role_flags = [g.Home_Key_Rebounder_Out, g.Away_Key_Rebounder_Out,
                       g.Home_Foul_Drawing_Defender_Out, g.Away_Foul_Drawing_Defender_Out,
                       g.Home_Elite_Perimeter_Defender_Out, g.Away_Elite_Perimeter_Defender_Out]
@@ -286,7 +314,14 @@ def project_totals(frame: pd.DataFrame, settings: dict | None = None) -> pd.Data
         if pd.isna(g.Public_Over_Money_Pct) or pd.isna(g.Public_Under_Money_Pct):
             quality.append("public money-share data incomplete")
         rows.append({
-            "Game_ID": g.Game_ID, "Game_Date": g.Game_Date, "Home_Team": g.Home_Team,
+            "Game_ID": g.Game_ID, "Game_Date": g.Game_Date, "Tipoff_UTC": g.Tipoff_UTC,
+            "Stats_Observed_At": g.Stats_Observed_At, "Injury_Observed_At": g.Injury_Observed_At,
+            "Ref_Observed_At": g.Ref_Observed_At, "Market_Observed_At": g.Market_Observed_At,
+            "Home_Absent_Player_Names": g.Home_Absent_Player_Names,
+            "Away_Absent_Player_Names": g.Away_Absent_Player_Names,
+            "Home_Absent_Role_Notes": g.Home_Absent_Role_Notes,
+            "Away_Absent_Role_Notes": g.Away_Absent_Role_Notes,
+            "Ref_Crew": g.Ref_Crew, "Home_Team": g.Home_Team,
             "Away_Team": g.Away_Team, "Projected_Possessions": projected_possessions,
             "Pace_Base": pace_base, "Pace_Adjustment_Pct": -pace_reduction_pct,
             "Home_Projected_Efficiency": home_eff, "Away_Projected_Efficiency": away_eff,
@@ -315,6 +350,7 @@ def project_totals(frame: pd.DataFrame, settings: dict | None = None) -> pd.Data
 def template_frame() -> pd.DataFrame:
     return pd.DataFrame([{
         "Game_ID": "EXAMPLE_001", "Game_Date": "2026-12-22",
+        "Tipoff_UTC": "2026-12-23T00:00:00Z", "Stats_Observed_At": "2026-12-22T20:00:00Z",
         "Home_Team": "HOME", "Away_Team": "AWAY",
         "Home_Pace": 99.0, "Away_Pace": 97.0,
         "Home_ORtg_Recent": 115.0, "Away_ORtg_Recent": 112.0,
@@ -322,12 +358,15 @@ def template_frame() -> pd.DataFrame:
         "Home_B2B": "", "Away_B2B": "",
         "Home_Elite_Defense": "", "Away_Elite_Defense": "",
         "Home_Defensive_Anchor_Out": "", "Away_Defensive_Anchor_Out": "",
+        "Home_Absent_Player_Names": "", "Away_Absent_Player_Names": "",
+        "Home_Absent_Role_Notes": "", "Away_Absent_Role_Notes": "",
         "Home_Key_Rebounder_Out": "", "Away_Key_Rebounder_Out": "",
         "Home_Foul_Drawing_Defender_Out": "", "Away_Foul_Drawing_Defender_Out": "",
         "Home_Elite_Perimeter_Defender_Out": "", "Away_Elite_Perimeter_Defender_Out": "",
         "Home_3in4": "", "Away_3in4": "",
         "Home_Role_Absence_Pts_Impact": "", "Away_Role_Absence_Pts_Impact": "",
-        "Ref_Avg_Fouls": "", "League_Ref_Foul_P75": "",
+        "Ref_Crew": "", "Ref_Avg_Fouls": "", "League_Ref_Foul_P75": "",
+        "Injury_Observed_At": "", "Ref_Observed_At": "", "Market_Observed_At": "",
         "Divisional_Rivalry": "", "Venue": "",
         "East_to_West_Travel": "", "First_Half_Travel_Spot": "",
         "Expected_Game_Script_Pts": "", "Garbage_Time_Adjustment_Pts": "",
