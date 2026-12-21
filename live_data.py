@@ -146,17 +146,25 @@ def _index_injuries(injury_data: dict[str, Any]) -> dict[str, list[dict[str, Any
     return result
 
 
-def _injury_names(rows: list[dict[str, Any]]) -> str:
-    unavailable = []
+def _injury_names_by_status(rows: list[dict[str, Any]], statuses: tuple[str, ...]) -> str:
+    names = []
     for row in rows:
-        status = str(_first(row, "status", "injury_status", default="")).lower()
-        if any(token in status for token in ("out", "doubtful", "inactive")):
+        status = str(_first(row, "status", "injury_status", default="")).strip().lower()
+        if any(token in status for token in statuses):
             name = _first(row, "player_name", "player", "name", default="")
             if isinstance(name, dict):
                 name = _first(name, "full_name", "name", default="")
             if name:
-                unavailable.append(str(name))
-    return "; ".join(sorted(set(unavailable)))
+                names.append(str(name))
+    return "; ".join(sorted(set(names)))
+
+
+def _injury_names(rows: list[dict[str, Any]]) -> str:
+    return _injury_names_by_status(rows, ("out", "doubtful", "inactive"))
+
+
+def _questionable_injury_names(rows: list[dict[str, Any]]) -> str:
+    return _injury_names_by_status(rows, ("questionable", "game-time decision", "gtd"))
 
 
 def _index_travel(travel_data: dict[str, Any]) -> dict[tuple[str, str], dict[str, Any]]:
@@ -368,6 +376,8 @@ def fetch_live_games(game_date: date | str) -> tuple[pd.DataFrame, dict[str, Any
             "Away_Elite_Defense": (away_drtg <= elite_cutoff) if away_drtg is not None and elite_cutoff is not None else None,
             "Home_Absent_Player_Names": _injury_names(home_injuries),
             "Away_Absent_Player_Names": _injury_names(away_injuries),
+            "Home_Questionable_Player_Names": _questionable_injury_names(home_injuries),
+            "Away_Questionable_Player_Names": _questionable_injury_names(away_injuries),
             "Home_Absent_Role_Notes": "",
             "Away_Absent_Role_Notes": "",
             "Home_Key_Rebounder_Out": None,
