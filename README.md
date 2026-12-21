@@ -84,3 +84,20 @@ The numeric modifiers are the starting values stated in the supplied research, n
 ## Verification boundary
 
 Automated tests validate the calculation engine, input checks and live-feed normalization logic. A passing test suite does not prove provider credentials are configured or that live sources are currently returning data. Live-feed verification requires a successful user-authorized refresh with a configured key. No paid API credits are spent during repository edits or CI tests.
+
+## Six-factor audit output
+
+Every projection row now includes a factor audit with the source inputs, a completeness status and the point contribution/adjustment:
+
+| Factor | What is exposed |
+|---|---|
+| 1. Possessions and efficiency | Average pace, recent expected home/away efficiency, elite-defence pace reduction and the unadjusted baseline total. |
+| 2. Injuries and player roles | Absent-player names, defensive-anchor flags, role flags, role-impact estimates and their combined points adjustment. |
+| 3. Referees | Assigned crew, matched referee foul/FTA rates, league comparison values, team free-throw tendencies and the referee points adjustment. |
+| 4. Fatigue and travel | Back-to-back and 3-in-4 flags, per-team travel miles and time-zone shifts, travel signals, and the isolated B2B pace effect in points. |
+| 5. Game script | Supplied game-script, garbage-time and late-foul inputs and their combined points adjustment. |
+| 6. Reverse line movement | Opening/current total, public ticket and money shares, RLM signal and an explicit zero scoring adjustment because market data must not alter the basketball projection. |
+
+Each factor has a status: `COMPLETE`, `PARTIAL`, `INCOMPLETE`, or `CALCULATED` for the core baseline. A numeric zero is not treated as proof of completeness. Missing inputs remain visibly incomplete. The exported CSV contains the same audit columns as the on-screen table.
+
+The reconciliation field checks that the pre-fatigue pace/efficiency baseline plus all six factor contributions/adjustments equals the final projected total. Factor 6 is signal-only and contributes zero points by design. B2B fatigue is isolated from the baseline and shown as a separate points adjustment; travel and 3-in-4 remain signals unless a supported, validated numeric coefficient is available.
