@@ -203,6 +203,7 @@ def test_six_factor_audit_reconciles_every_known_contribution():
     assert row["Factor_5_Status"] == "COMPLETE"
     assert row["Factor_6_Status"] == "COMPLETE"
     assert row["Fatigue_Pace_Points_Adjustment"] < 0
+    assert row["Factor_4_Points_Adjustment"] == pytest.approx(row["Fatigue_Pace_Points_Adjustment"] + 3.0)
     assert row["Factor_3_Points_Adjustment"] == pytest.approx(1.5)
     assert row["Factor_6_Points_Adjustment"] == 0.0
     assert row["Supplemental_Rivalry_Adjustment"] == pytest.approx(-1.5)
