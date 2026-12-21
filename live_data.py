@@ -15,6 +15,8 @@ from typing import Any
 import pandas as pd
 import requests
 
+from referee_data import RefereeDataError, fetch_referee_season, match_referee_history
+
 BASE_URL = "https://mcp.dunkapi.com/v1"
 TIMEOUT_SECONDS = 30
 
@@ -268,6 +270,8 @@ def fetch_live_games(game_date: date | str) -> tuple[pd.DataFrame, dict[str, Any
     fetched_at = _now_utc()
     rows = []
     official_status = {}
+    referee_cache: dict[int, dict[str, Any]] = {}
+    referee_feed_errors: dict[int, str] = {}
     for game in games:
         game_id = str(game.get("game_id", ""))
         home = game.get("home") or {}
@@ -298,6 +302,20 @@ def fetch_live_games(game_date: date | str) -> tuple[pd.DataFrame, dict[str, Any
         except LiveDataError as exc:
             crew = ""
             official_status[game_id] = f"unavailable: {exc}"
+
+        referee_metrics = {}
+        referee_observed_at = fetched_at if crew else None
+        if crew and os.getenv("SPORTQUANTA_API_TOKEN", "").strip():
+            game_day = date.fromisoformat(str(game.get("date", day))[:10])
+            referee_season = game_day.year if game_day.month >= 10 else game_day.year - 1
+            if referee_season not in referee_cache and referee_season not in referee_feed_errors:
+                try:
+                    referee_cache[referee_season] = fetch_referee_season(referee_season)
+                except RefereeDataError as exc:
+                    referee_feed_errors[referee_season] = str(exc)
+            if referee_season in referee_cache:
+                referee_metrics = match_referee_history(crew, referee_cache[referee_season])
+                referee_observed_at = referee_metrics.get("Ref_Stats_Observed_At") or fetched_at
 
         home_injuries = injuries_by_team.get(home_code, [])
         away_injuries = injuries_by_team.get(away_code, [])
@@ -363,15 +381,16 @@ def fetch_live_games(game_date: date | str) -> tuple[pd.DataFrame, dict[str, Any
             "Home_Role_Absence_Pts_Impact": None,
             "Away_Role_Absence_Pts_Impact": None,
             "Ref_Crew": crew,
-            "Ref_Avg_Fouls": None,
-            "League_Ref_Foul_P75": None,
-            "Ref_Avg_FTA": None,
-            "League_Ref_FTA_P75": None,
+            "Ref_Avg_Fouls": referee_metrics.get("Ref_Avg_Fouls"),
+            "League_Ref_Foul_P75": referee_metrics.get("League_Ref_Foul_P75"),
+            "Ref_Avg_FTA": referee_metrics.get("Ref_Avg_FTA"),
+            "League_Ref_FTA_P75": referee_metrics.get("League_Ref_FTA_P75"),
+            **referee_metrics,
             "Home_FTA_per100_Recent": home_fta100,
             "Away_FTA_per100_Recent": away_fta100,
             "League_FTA_per100_Avg": league_fta_avg,
             "Injury_Observed_At": fetched_at,
-            "Ref_Observed_At": fetched_at if crew else None,
+            "Ref_Observed_At": referee_observed_at,
             "Market_Observed_At": _first(
                 market_game, "captured_at",
                 default=_first(game, "updated_at", default=fetched_at if current_total is not None else None),
@@ -412,10 +431,13 @@ def fetch_live_games(game_date: date | str) -> tuple[pd.DataFrame, dict[str, Any
         "credits_used_reported": client.credits_used,
         "credits_remaining": client.credits_remaining,
         "official_status": official_status,
+        "referee_provider": "SportQuanta" if referee_cache else None,
+        "referee_seasons_loaded": sorted(referee_cache),
+        "referee_feed_errors": referee_feed_errors,
         "feed_errors": feed_errors,
         "unavailable_inputs": [
             "Public ticket/bet percentages and money percentages (not provided by the connected DunkAPI endpoints).",
-            "Referee crew foul/FTA tendencies (crew names are supplied; historical per-official tendencies are not queried automatically).",
+            "Referee history is unavailable unless SPORTQUANTA_API_TOKEN is configured with the paid NBA stats entitlement; where loaded, values are the mean of matched officials’ season rates, not a game-level crew average.",
             "Player-role classifications and point impacts (injury names/statuses are supplied; role impact is not inferred).",
             "Game-script, garbage-time and late-foul point adjustments (not source-provided).",
         ],
