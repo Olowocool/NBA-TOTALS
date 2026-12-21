@@ -47,6 +47,8 @@ OPTIONAL_DEFAULTS = {
     "Public_Under_Pct": np.nan,
     "Public_Over_Money_Pct": np.nan,
     "Public_Under_Money_Pct": np.nan,
+    "Over_Odds": np.nan,
+    "Under_Odds": np.nan,
 }
 BOOL_COLS = [
     "Home_B2B", "Away_B2B", "Home_Elite_Defense", "Away_Elite_Defense",
@@ -65,7 +67,7 @@ NUMERIC_COLS = [
     "Late_Foul_Adjustment_Pts", "Home_Role_Absence_Pts_Impact",
     "Away_Role_Absence_Pts_Impact", "Opening_Total",
     "Current_Total", "Public_Over_Pct", "Public_Under_Pct",
-    "Public_Over_Money_Pct", "Public_Under_Money_Pct",
+    "Public_Over_Money_Pct", "Public_Under_Money_Pct", "Over_Odds", "Under_Odds",
 ]
 
 
@@ -112,7 +114,19 @@ def prepare_games(frame: pd.DataFrame) -> pd.DataFrame:
         invalid = df[c].notna() & ~df[c].between(0, 100)
         if invalid.any():
             raise ValueError(f"{c} must be expressed as a percentage from 0 to 100.")
+    for c in ["Over_Odds", "Under_Odds"]:
+        if (df[c].notna() & (df[c] == 0)).any():
+            raise ValueError(f"{c} must be a non-zero American-odds value.")
     return df
+
+
+def _implied_probability(american_odds):
+    if pd.isna(american_odds):
+        return np.nan
+    odds = float(american_odds)
+    if odds == 0:
+        return np.nan
+    return (-odds / (-odds + 100.0)) if odds < 0 else (100.0 / (odds + 100.0))
 
 
 def project_totals(frame: pd.DataFrame, settings: dict | None = None) -> pd.DataFrame:
@@ -218,6 +232,10 @@ def project_totals(frame: pd.DataFrame, settings: dict | None = None) -> pd.Data
             else:
                 money_confirmation = "Money-share data available; no dominant ticket side"
 
+        over_be = _implied_probability(g.Over_Odds)
+        under_be = _implied_probability(g.Under_Odds)
+        overround = (over_be + under_be - 1.0) * 100.0 if pd.notna(over_be) and pd.notna(under_be) else np.nan
+
         market_edge = np.nan
         market_lean = "UNKNOWN"
         if pd.notna(g.Current_Total):
@@ -280,7 +298,9 @@ def project_totals(frame: pd.DataFrame, settings: dict | None = None) -> pd.Data
             "Travel_Signal": travel_signal,
             "First_Half_Travel_Signal": first_half_signal, "Public_Side": public_side,
             "Reverse_Line_Movement": rlm, "Money_Share_Confirmation": money_confirmation,
-            "Current_Total": g.Current_Total,
+            "Current_Total": g.Current_Total, "Over_Breakeven_Pct": over_be * 100 if pd.notna(over_be) else np.nan,
+            "Under_Breakeven_Pct": under_be * 100 if pd.notna(under_be) else np.nan,
+            "Market_Overround_Pct": overround,
             "Model_Market_Difference": market_edge, "Market_Lean": market_lean,
             "Data_Quality_Warnings": "; ".join(quality) if quality else "No missing optional inputs detected",
         })
@@ -310,4 +330,5 @@ def template_frame() -> pd.DataFrame:
         "Opening_Total": "", "Current_Total": "",
         "Public_Over_Pct": "", "Public_Under_Pct": "",
         "Public_Over_Money_Pct": "", "Public_Under_Money_Pct": "",
+        "Over_Odds": "", "Under_Odds": "",
     }])
