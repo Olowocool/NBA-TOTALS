@@ -43,8 +43,10 @@ Recent ORtg/DRtg should be calculated over the last 5–10 completed games befor
 | `Home_Role_Absence_Pts_Impact`, `Away_Role_Absence_Pts_Impact` | Explicit estimated points added to the opponent because that team is missing role players |
 | `Home_3in4`, `Away_3in4` | Third game in four nights flag |
 | `Ref_Crew` | Assigned referee crew identifier/names |
-| `Ref_Avg_Fouls` | Assigned crew's average fouls called per game |
-| `League_Ref_Foul_P75` | League 75th-percentile crew foul-rate threshold |
+| `Ref_Avg_Fouls`, `Ref_Avg_FTA` | Assigned crew's average fouls and free-throw attempts per game |
+| `League_Ref_Foul_P75`, `League_Ref_FTA_P75` | League 75th-percentile thresholds for crew foul and free-throw rates |
+| `Home_FTA_per100_Recent`, `Away_FTA_per100_Recent` | Each team's recent free-throw attempts per 100 possessions |
+| `League_FTA_per100_Avg` | League-average free-throw attempts per 100 possessions |
 | `Injury_Observed_At`, `Ref_Observed_At`, `Market_Observed_At` | UTC observation timestamps for injury, referee and market inputs; each must precede tip-off when supplied |
 | `Divisional_Rivalry` | Divisional matchup flag |
 | `Venue` | Venue/city; Denver and Salt Lake City trigger the altitude modifier |
@@ -72,7 +74,7 @@ Boolean inputs accept TRUE/FALSE or YES/NO. Core statistics require a UTC observ
    - +1.5 points to the opponent for each defensive-anchor absence.
    - Explicit role-player absence impacts are added to the opponent, with flags for key rebounders, foul-drawing defenders and elite perimeter defenders.
    - Third-game-in-four-nights status is displayed as a fatigue signal; no numeric point effect is invented.
-   - +1.5 points if referee crew average fouls meet/exceed the supplied league 75th percentile.
+   - +1.5 points when the crew is top-quartile for fouls or free throws and the two teams' combined recent free-throw tendency is at/above league average.
    - −1.5 points for a divisional rivalry.
    - +3 points for Denver or Salt Lake City.
    - Add separately supplied game-script, garbage-time and late-foul point estimates.
