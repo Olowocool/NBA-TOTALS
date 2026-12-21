@@ -277,7 +277,14 @@ def project_totals(frame: pd.DataFrame, settings: dict | None = None) -> pd.Data
             market_lean = "OVER" if market_edge > 0 else ("UNDER" if market_edge < 0 else "NO EDGE")
 
         projected_margin = home_base_pts - away_base_pts
-        blowout_risk = "HIGH" if abs(projected_margin) >= cfg["blowout_margin_threshold"] else "NOT HIGH"
+        blowout_risk = "NOT HIGH"
+        if abs(projected_margin) >= cfg["blowout_margin_threshold"]:
+            if projected_margin > 0 and g.Home_B2B is True:
+                blowout_risk = "REDUCED: HOME FAVOURITE ON B2B"
+            elif projected_margin < 0 and g.Away_B2B is True:
+                blowout_risk = "REDUCED: AWAY FAVOURITE ON B2B"
+            else:
+                blowout_risk = "HIGH"
         if pd.isna(g.Late_Foul_Risk):
             late_foul = "UNKNOWN"
         else:
