@@ -126,8 +126,9 @@ with tab_model:
             st.dataframe(result[factor_cols].round(3), use_container_width=True, hide_index=True)
             st.subheader("Situational and market signals")
             signal_cols = [
-                "Game_ID", "Projected_Margin", "Blowout_Risk", "Three_Games_In_Four_Nights", "Late_Foul_Risk",
-                "Travel_Signal", "First_Half_Travel_Signal", "Public_Side",
+                "Game_ID", "Projected_Margin", "Blowout_Risk", "Three_Games_In_Four_Nights",
+                "Fatigue_Over_Lean", "Late_Foul_Risk",
+                "Travel_Signal", "First_Half_Travel_Signal", "First_Half_Travel_Lean", "Public_Side",
                 "Reverse_Line_Movement", "Money_Share_Confirmation", "Data_Quality_Warnings",
             ]
             st.dataframe(result[signal_cols], use_container_width=True, hide_index=True)
