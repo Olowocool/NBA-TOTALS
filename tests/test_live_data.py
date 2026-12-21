@@ -4,6 +4,8 @@ import sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from live_data import (
     _index_injuries,
+    _injury_names,
+    _questionable_injury_names,
     _index_team_stats,
     _travel_flags,
     estimate_refresh_credits,
@@ -53,3 +55,14 @@ def test_travel_flags_preserve_unknowns_and_westbound_direction():
 
 def test_missing_travel_is_not_assumed():
     assert _travel_flags(None) == (None, None, None)
+
+
+def test_injury_names_separate_out_from_questionable():
+    rows = [
+        {"player_name": "Player Out", "status": "Out"},
+        {"player_name": "Player Doubtful", "status": "Doubtful"},
+        {"player_name": "Player Questionable", "status": "Questionable"},
+        {"player_name": "Player Active", "status": "Available"},
+    ]
+    assert _injury_names(rows) == "Player Doubtful; Player Out"
+    assert _questionable_injury_names(rows) == "Player Questionable"
