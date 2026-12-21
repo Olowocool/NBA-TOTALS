@@ -216,7 +216,7 @@ with tab_model:
                 st.subheader("Six-factor audit — inputs, status and points")
                 st.caption(
                     "Factor 1 is the pace/efficiency baseline before the separate back-to-back pace effect. "
-                    "Factor 4 shows that fatigue effect in points. Factor 6 is market-only and always contributes "
+                    "Factor 4 shows the B2B pace and altitude effects in points. Divisional rivalry is shown separately as a supplemental context adjustment because it is not one of the six requested factors. Factor 6 is market-only and always contributes "
                     "zero points to the scoring projection. INCOMPLETE means required evidence is missing; it does "
                     "not mean the factor was measured and found to have no effect."
                 )
@@ -230,7 +230,7 @@ with tab_model:
                     "Factor_6_Status", "Factor_6_Inputs", "Factor_6_Points_Adjustment",
                     "Unadjusted_Base_Total", "Fatigue_Pace_Points_Adjustment",
                     "Baseline_Total", "Total_Adjustment", "Projected_Total",
-                    "Factor_Reconciliation_Total",
+                    "Supplemental_Rivalry_Adjustment", "Factor_Reconciliation_Total",
                 ]
                 st.dataframe(result[factor_cols].round(3), use_container_width=True, hide_index=True)
                 st.caption(
