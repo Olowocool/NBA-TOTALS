@@ -264,8 +264,12 @@ def project_totals(frame: pd.DataFrame, settings: dict | None = None) -> pd.Data
         ])
         factor3_status = "COMPLETE" if factor3_complete else ("PARTIAL" if factor3_any_data else "INCOMPLETE")
         factor4_complete = (b2b_known and g.Home_3in4 is not None and g.Away_3in4 is not None
-                            and g.East_to_West_Travel is not None and g.First_Half_Travel_Spot is not None)
-        factor4_status = "COMPLETE" if factor4_complete else ("PARTIAL" if b2b_known or g.Home_3in4 is not None or g.Away_3in4 is not None else "INCOMPLETE")
+                            and g.East_to_West_Travel is not None and g.First_Half_Travel_Spot is not None
+                            and altitude_known)
+        factor4_any_data = (b2b_known or g.Home_3in4 is not None or g.Away_3in4 is not None
+                            or g.East_to_West_Travel is not None or g.First_Half_Travel_Spot is not None
+                            or altitude_known)
+        factor4_status = "COMPLETE" if factor4_complete else ("PARTIAL" if factor4_any_data else "INCOMPLETE")
         late_foul_known = (g.Late_Foul_Risk is False) or late_foul_points_known
         factor5_complete = game_script_known and garbage_time_known and late_foul_known
         factor5_status = "COMPLETE" if factor5_complete else ("PARTIAL" if game_script_known or garbage_time_known or late_foul_points_known else "INCOMPLETE")
@@ -443,8 +447,8 @@ def project_totals(frame: pd.DataFrame, settings: dict | None = None) -> pd.Data
             "Factor_3_Inputs": f"crew={g.Ref_Crew or 'unknown'}; crew_fouls={g.Ref_Avg_Fouls}; foul_p75={g.League_Ref_Foul_P75}; crew_fta={g.Ref_Avg_FTA}; fta_p75={g.League_Ref_FTA_P75}; team_fta100={(g.Home_FTA_per100_Recent, g.Away_FTA_per100_Recent, g.League_FTA_per100_Avg)}",
             "Factor_3_Points_Adjustment": referee_adj,
             "Factor_4_Status": factor4_status,
-            "Factor_4_Inputs": f"B2B={g.Home_B2B}/{g.Away_B2B}; 3in4={g.Home_3in4}/{g.Away_3in4}; travel_miles={g.Home_Travel_Miles}/{g.Away_Travel_Miles}; timezone_shift_hours={g.Home_Time_Zone_Shift_Hours}/{g.Away_Time_Zone_Shift_Hours}; east_to_west={g.East_to_West_Travel}; first_half_travel={g.First_Half_Travel_Spot}",
-            "Factor_4_Points_Adjustment": fatigue_pace_adj,
+            "Factor_4_Inputs": f"B2B={g.Home_B2B}/{g.Away_B2B}; 3in4={g.Home_3in4}/{g.Away_3in4}; travel_miles={g.Home_Travel_Miles}/{g.Away_Travel_Miles}; timezone_shift_hours={g.Home_Time_Zone_Shift_Hours}/{g.Away_Time_Zone_Shift_Hours}; east_to_west={g.East_to_West_Travel}; first_half_travel={g.First_Half_Travel_Spot}; venue={g.Venue or 'unknown'}; altitude_points={altitude_adj}",
+            "Factor_4_Points_Adjustment": fatigue_pace_adj + altitude_adj,
             "Factor_5_Status": factor5_status,
             "Factor_5_Inputs": f"game_script={g.Expected_Game_Script_Pts}; garbage_time={g.Garbage_Time_Adjustment_Pts}; late_foul_risk={g.Late_Foul_Risk}; late_foul_points={g.Late_Foul_Adjustment_Pts}",
             "Factor_5_Points_Adjustment": game_script_adj + garbage_time_adj + late_foul_adj,
@@ -452,6 +456,7 @@ def project_totals(frame: pd.DataFrame, settings: dict | None = None) -> pd.Data
             "Factor_6_Inputs": f"opening_total={g.Opening_Total}; current_total={g.Current_Total}; over_tickets={g.Public_Over_Pct}; under_tickets={g.Public_Under_Pct}; over_money={g.Public_Over_Money_Pct}; under_money={g.Public_Under_Money_Pct}",
             "Factor_6_Points_Adjustment": 0.0,
             "Factor_6_Signal_Only": True,
+            "Supplemental_Rivalry_Adjustment": rivalry_adj,
             "Factor_Reconciliation_Total": factor_reconciliation,
             "Home_Projected_Efficiency": home_eff, "Away_Projected_Efficiency": away_eff,
             "Home_Base_Points": home_base_pts, "Away_Base_Points": away_base_pts,
