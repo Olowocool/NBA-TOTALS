@@ -1,0 +1,77 @@
+import pandas as pd
+import pytest
+
+from totals_engine import project_totals
+
+
+def base_game(**updates):
+    row = {
+        "Game_ID": "G1", "Game_Date": "2026-12-22",
+        "Home_Team": "HOME", "Away_Team": "AWAY",
+        "Home_Pace": 99.0, "Away_Pace": 97.0,
+        "Home_ORtg_Recent": 115.0, "Away_ORtg_Recent": 112.0,
+        "Home_DRtg_Recent": 111.0, "Away_DRtg_Recent": 113.0,
+    }
+    row.update(updates)
+    return pd.DataFrame([row])
+
+
+def test_base_total_is_possessions_times_combined_efficiency():
+    result = project_totals(base_game())
+    expected = 98.0 * ((115.0 + 113.0) / 2 + (112.0 + 111.0) / 2) / 100
+    assert result.loc[0, "Projected_Possessions"] == pytest.approx(98.0)
+    assert result.loc[0, "Baseline_Total"] == pytest.approx(expected)
+    assert result.loc[0, "Projected_Total"] == pytest.approx(expected)
+
+
+def test_pregame_modifiers_are_visible_and_additive_after_baseline():
+    game = base_game(
+        Home_B2B="TRUE", Home_Elite_Defense="FALSE",
+        Home_Defensive_Anchor_Out="TRUE", Away_Defensive_Anchor_Out="FALSE",
+        Ref_Avg_Fouls=22, League_Ref_Foul_P75=20,
+        Divisional_Rivalry="TRUE", Venue="Denver",
+        Expected_Game_Script_Pts=0.5,
+        Garbage_Time_Adjustment_Pts=0.75,
+        Late_Foul_Risk="TRUE", Late_Foul_Adjustment_Pts=0.25,
+    )
+    result = project_totals(game)
+    expected_pace = 98.0 * (1 - 0.015)
+    assert result.loc[0, "Projected_Possessions"] == pytest.approx(expected_pace)
+    assert result.loc[0, "Defensive_Anchor_Adjustment"] == pytest.approx(1.5)
+    assert result.loc[0, "Referee_Adjustment"] == pytest.approx(1.5)
+    assert result.loc[0, "Rivalry_Adjustment"] == pytest.approx(-1.5)
+    assert result.loc[0, "Altitude_Adjustment"] == pytest.approx(3.0)
+    assert result.loc[0, "Game_Script_Adjustment"] == pytest.approx(0.5)
+    assert result.loc[0, "Garbage_Time_Adjustment"] == pytest.approx(0.75)
+    assert result.loc[0, "Late_Foul_Adjustment"] == pytest.approx(0.25)
+
+
+def test_reverse_line_movement_is_separate_from_projection():
+    game = base_game(
+        Opening_Total=228.5, Current_Total=226.5,
+        Public_Over_Pct=80, Public_Under_Pct=20,
+    )
+    result = project_totals(game)
+    assert result.loc[0, "Reverse_Line_Movement"] == "UNDER (reverse line movement)"
+    assert result.loc[0, "Projected_Total"] == pytest.approx(
+        project_totals(base_game()).loc[0, "Projected_Total"]
+    )
+
+
+def test_missing_optional_data_is_reported_not_assumed():
+    result = project_totals(base_game())
+    warnings = result.loc[0, "Data_Quality_Warnings"]
+    assert "B2B status incomplete" in warnings
+    assert "referee data incomplete" in warnings
+    assert "RLM data incomplete" in warnings
+
+
+def test_duplicate_game_ids_are_rejected():
+    games = pd.concat([base_game(), base_game()], ignore_index=True)
+    with pytest.raises(ValueError, match="unique"):
+        project_totals(games)
+
+
+def test_invalid_pace_is_rejected():
+    with pytest.raises(ValueError, match="positive numbers"):
+        project_totals(base_game(Home_Pace=0))
