@@ -6,6 +6,7 @@ import streamlit as st
 
 from live_data import LiveDataError, estimate_refresh_credits, fetch_live_games
 from totals_engine import project_totals, template_frame
+from web_source_registry import source_status_rows
 
 st.set_page_config(page_title="NBA Totals Research Model", page_icon="🏀", layout="wide")
 st.title("NBA Combined-Total Research Model")
@@ -44,6 +45,18 @@ st.markdown(
 tab_model, tab_method, tab_inputs = st.tabs(["Predictions", "Calculation & signals", "Live data & CSV"])
 
 with tab_inputs:
+    st.subheader("Public-web source approval status")
+    source_rows = pd.DataFrame(source_status_rows())
+    st.dataframe(
+        source_rows[["factor", "name", "status", "automated_fetch_enabled", "licence_note", "url"]],
+        use_container_width=True,
+        hide_index=True,
+    )
+    st.caption(
+        "Public-web retrieval is fail-closed. No source is automatically fetched until its terms "
+        "and permitted use are cleared and the registry explicitly enables it."
+    )
+    st.divider()
     st.subheader("Fetch a live NBA slate")
     st.write(
         "Live data is fetched only when you press the button. The app uses DunkAPI for the "
