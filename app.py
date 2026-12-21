@@ -113,15 +113,24 @@ with tab_method:
     st.latex(r"T_{base}=P_{projected}\\times\\frac{ORtg_H^*+ORtg_A^*}{100}")
     st.latex(r"T_{final}=T_{base}+I_{anchor}+I_{roles}+I_{ref}+I_{rivalry}+I_{altitude}+I_{script}+I_{garbage}+I_{latefoul}")
     st.markdown(
-        "- **Pace:** average team pace, reduced for supplied back-to-back and elite-defence flags.\n"
-        "- **Efficiency:** recent offensive rating is paired with the opponent's recent defensive rating.\n"
-        "- **Player availability:** live injury names/statuses are imported. Role classifications and point impacts remain UNKNOWN until supported by role-level evidence; no player impact is guessed from a name.\n"
-        "- **Referees:** live crew assignments are imported. SportQuanta per-official season foul/FTA rates are matched and averaged as an explicitly labelled proxy, not a game-level crew average, when the token is configured.\n"
-        "- **Rivalry / altitude:** divisional matchups are identified from NBA division membership; Denver/Salt Lake venues trigger the configured altitude adjustment.\n"
-        "- **Fatigue / travel:** live back-to-back, 3-in-4, travel distance and time-zone signals are imported when supplied by the feed.\n"
+        "- **Pace:** average team pace, reduced for supplied back-to-back and elite-defence flags.
+"
+        "- **Efficiency:** recent offensive rating is paired with the opponent's recent defensive rating.
+"
+        "- **Player availability:** live injury names/statuses are imported. Role classifications and point impacts remain UNKNOWN until supported by role-level evidence; no player impact is guessed from a name.
+"
+        "- **Referees:** live crew assignments are imported. SportQuanta per-official season foul/FTA rates are matched and averaged as an explicitly labelled proxy, not a game-level crew average, when the token is configured.
+"
+        "- **Rivalry / altitude:** divisional matchups are identified from NBA division membership; Denver/Salt Lake venues trigger the configured altitude adjustment.
+"
+        "- **Fatigue / travel:** live back-to-back, 3-in-4, travel distance and time-zone signals are imported when supplied by the feed.
+"
         "- **Game script / garbage time / late fouling:** remain UNKNOWN unless explicit supported inputs are supplied."
     )
-    st.info(\n        "SportQuanta referee data is per-official season history. The displayed assigned-official average is a proxy, not a game-level historical crew average. The 75th-percentile cutoffs are calculated across the returned officials for that season."\n    )\n    st.subheader("Reverse line movement")
+    st.info(
+        "SportQuanta referee data is per-official season history. The displayed assigned-official average is a proxy, not a game-level historical crew average. The 75th-percentile cutoffs are calculated across the returned officials for that season."
+    )
+    st.subheader("Reverse line movement")
     st.write(
         "The live odds feed supplies opening/current totals and prices. Public ticket and money "
         "percentages are not included in that feed, so a true public-share reverse-line-movement "
@@ -192,7 +201,9 @@ with tab_model:
                 provenance_cols = [
                     "Game_ID", "Home_Absent_Player_Names", "Home_Absent_Role_Notes",
                     "Away_Absent_Player_Names", "Away_Absent_Role_Notes", "Ref_Crew",
-                    "Ref_Avg_Fouls", "Ref_Avg_FTA", "Ref_Official_Count", "Ref_Officials_Matched",\n                    "Ref_Officials_Unmatched", "Ref_Stats_Games_Min", "Ref_Stats_Season",\n                    "Ref_Stats_Method", "Home_FTA_per100_Recent",
+                    "Ref_Avg_Fouls", "Ref_Avg_FTA", "Ref_Official_Count", "Ref_Officials_Matched",
+                    "Ref_Officials_Unmatched", "Ref_Stats_Games_Min", "Ref_Stats_Season",
+                    "Ref_Stats_Method", "Home_FTA_per100_Recent",
                     "Away_FTA_per100_Recent", "League_FTA_per100_Avg",
                     "Stats_Observed_At", "Injury_Observed_At", "Ref_Observed_At", "Market_Observed_At",
                 ]
