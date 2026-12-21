@@ -21,6 +21,16 @@ OPTIONAL_DEFAULTS = {
     "Away_Elite_Defense": pd.NA,
     "Home_Defensive_Anchor_Out": pd.NA,
     "Away_Defensive_Anchor_Out": pd.NA,
+    "Home_Key_Rebounder_Out": pd.NA,
+    "Away_Key_Rebounder_Out": pd.NA,
+    "Home_Foul_Drawing_Defender_Out": pd.NA,
+    "Away_Foul_Drawing_Defender_Out": pd.NA,
+    "Home_Elite_Perimeter_Defender_Out": pd.NA,
+    "Away_Elite_Perimeter_Defender_Out": pd.NA,
+    "Home_3in4": pd.NA,
+    "Away_3in4": pd.NA,
+    "Home_Role_Absence_Pts_Impact": np.nan,
+    "Away_Role_Absence_Pts_Impact": np.nan,
     "Ref_Avg_Fouls": np.nan,
     "League_Ref_Foul_P75": np.nan,
     "Divisional_Rivalry": pd.NA,
@@ -35,10 +45,16 @@ OPTIONAL_DEFAULTS = {
     "Current_Total": np.nan,
     "Public_Over_Pct": np.nan,
     "Public_Under_Pct": np.nan,
+    "Public_Over_Money_Pct": np.nan,
+    "Public_Under_Money_Pct": np.nan,
 }
 BOOL_COLS = [
     "Home_B2B", "Away_B2B", "Home_Elite_Defense", "Away_Elite_Defense",
     "Home_Defensive_Anchor_Out", "Away_Defensive_Anchor_Out",
+    "Home_Key_Rebounder_Out", "Away_Key_Rebounder_Out",
+    "Home_Foul_Drawing_Defender_Out", "Away_Foul_Drawing_Defender_Out",
+    "Home_Elite_Perimeter_Defender_Out", "Away_Elite_Perimeter_Defender_Out",
+    "Home_3in4", "Away_3in4",
     "Divisional_Rivalry", "East_to_West_Travel", "First_Half_Travel_Spot",
     "Late_Foul_Risk",
 ]
@@ -46,8 +62,10 @@ NUMERIC_COLS = [
     "Home_Pace", "Away_Pace", "Home_ORtg_Recent", "Away_ORtg_Recent",
     "Home_DRtg_Recent", "Away_DRtg_Recent", "Ref_Avg_Fouls",
     "League_Ref_Foul_P75", "Expected_Game_Script_Pts", "Garbage_Time_Adjustment_Pts",
-    "Late_Foul_Adjustment_Pts", "Opening_Total",
+    "Late_Foul_Adjustment_Pts", "Home_Role_Absence_Pts_Impact",
+    "Away_Role_Absence_Pts_Impact", "Opening_Total",
     "Current_Total", "Public_Over_Pct", "Public_Under_Pct",
+    "Public_Over_Money_Pct", "Public_Under_Money_Pct",
 ]
 
 
@@ -147,7 +165,7 @@ def project_totals(frame: pd.DataFrame, settings: dict | None = None) -> pd.Data
         rivalry_known = g.Divisional_Rivalry is not None
         rivalry_adj = cfg["rivalry_points"] if g.Divisional_Rivalry is True else 0.0
 
-        venue = str(g.Venue).strip().lower()
+        venue = str(g.Venue).strip().lower() if pd.notna(g.Venue) else ""
         altitude_known = bool(venue)
         altitude_adj = cfg["altitude_points"] if any(x in venue for x in ["denver", "salt lake", "utah"]) else 0.0
 
@@ -158,8 +176,12 @@ def project_totals(frame: pd.DataFrame, settings: dict | None = None) -> pd.Data
         late_foul_adj = float(g.Late_Foul_Adjustment_Pts) if pd.notna(g.Late_Foul_Adjustment_Pts) else 0.0
         late_foul_points_known = pd.notna(g.Late_Foul_Adjustment_Pts)
 
+        home_role_impact_known = pd.notna(g.Home_Role_Absence_Pts_Impact)
+        away_role_impact_known = pd.notna(g.Away_Role_Absence_Pts_Impact)
+        role_absence_adj = (float(g.Home_Role_Absence_Pts_Impact) if home_role_impact_known else 0.0) + (float(g.Away_Role_Absence_Pts_Impact) if away_role_impact_known else 0.0)
+
         total_adjustment = (anchor_adj + referee_adj + rivalry_adj + altitude_adj +
-                            game_script_adj + garbage_time_adj + late_foul_adj)
+                            game_script_adj + garbage_time_adj + late_foul_adj + role_absence_adj)
         projected_total = baseline + total_adjustment
 
         # Reverse line movement is a separate market signal; never enters projection.
@@ -185,6 +207,17 @@ def project_totals(frame: pd.DataFrame, settings: dict | None = None) -> pd.Data
             else:
                 rlm = "NO CONTRADICTION"
 
+        money_confirmation = "UNKNOWN"
+        if pd.notna(g.Public_Over_Money_Pct) and pd.notna(g.Public_Under_Money_Pct):
+            if public_side == "OVER" and g.Public_Under_Money_Pct > g.Public_Over_Money_Pct:
+                money_confirmation = "UNDER money share exceeds OVER money share"
+            elif public_side == "UNDER" and g.Public_Over_Money_Pct > g.Public_Under_Money_Pct:
+                money_confirmation = "OVER money share exceeds UNDER money share"
+            elif public_side in {"OVER", "UNDER"}:
+                money_confirmation = "Money share aligned with ticket-share side"
+            else:
+                money_confirmation = "Money-share data available; no dominant ticket side"
+
         market_edge = np.nan
         market_lean = "UNKNOWN"
         if pd.notna(g.Current_Total):
@@ -197,6 +230,10 @@ def project_totals(frame: pd.DataFrame, settings: dict | None = None) -> pd.Data
             late_foul = "UNKNOWN"
         else:
             late_foul = "ELEVATED" if g.Late_Foul_Risk else "NOT ELEVATED"
+        three_in_four = "UNKNOWN"
+        if g.Home_3in4 is not None or g.Away_3in4 is not None:
+            fatigued = [side for side, flag in [("HOME", g.Home_3in4), ("AWAY", g.Away_3in4)] if flag is True]
+            three_in_four = "3 GAMES IN 4 NIGHTS: " + ", ".join(fatigued) if fatigued else "NO CONFIRMED 3-IN-4 FLAG"
         travel_signal = "UNKNOWN"
         if g.East_to_West_Travel is not None:
             travel_signal = "EAST-TO-WEST" if g.East_to_West_Travel else "NO EAST-TO-WEST TRAVEL"
@@ -208,6 +245,12 @@ def project_totals(frame: pd.DataFrame, settings: dict | None = None) -> pd.Data
         if not b2b_known: quality.append("B2B status incomplete")
         if not elite_known: quality.append("elite-defence status incomplete")
         if not anchor_known: quality.append("defensive-anchor availability incomplete")
+        role_flags = [g.Home_Key_Rebounder_Out, g.Away_Key_Rebounder_Out,
+                      g.Home_Foul_Drawing_Defender_Out, g.Away_Foul_Drawing_Defender_Out,
+                      g.Home_Elite_Perimeter_Defender_Out, g.Away_Elite_Perimeter_Defender_Out]
+        if any(flag is True for flag in role_flags) and not (home_role_impact_known or away_role_impact_known):
+            quality.append("role-player injury impact estimate missing")
+        if g.Home_3in4 is None or g.Away_3in4 is None: quality.append("3-in-4 fatigue status incomplete")
         if not referee_known: quality.append("referee data incomplete")
         if not rivalry_known: quality.append("rivalry status unknown")
         if not altitude_known: quality.append("venue unknown")
@@ -225,12 +268,15 @@ def project_totals(frame: pd.DataFrame, settings: dict | None = None) -> pd.Data
             "Baseline_Total": baseline, "Defensive_Anchor_Adjustment": anchor_adj,
             "Referee_Adjustment": referee_adj, "Rivalry_Adjustment": rivalry_adj,
             "Altitude_Adjustment": altitude_adj, "Game_Script_Adjustment": game_script_adj,
+            "Role_Player_Absence_Adjustment": role_absence_adj,
             "Garbage_Time_Adjustment": garbage_time_adj, "Late_Foul_Adjustment": late_foul_adj,
             "Total_Adjustment": total_adjustment, "Projected_Total": projected_total,
             "Projected_Margin": projected_margin, "Blowout_Risk": blowout_risk,
-            "Late_Foul_Risk": late_foul, "Travel_Signal": travel_signal,
+            "Late_Foul_Risk": late_foul, "Three_Games_In_Four_Nights": three_in_four,
+            "Travel_Signal": travel_signal,
             "First_Half_Travel_Signal": first_half_signal, "Public_Side": public_side,
-            "Reverse_Line_Movement": rlm, "Current_Total": g.Current_Total,
+            "Reverse_Line_Movement": rlm, "Money_Share_Confirmation": money_confirmation,
+            "Current_Total": g.Current_Total,
             "Model_Market_Difference": market_edge, "Market_Lean": market_lean,
             "Data_Quality_Warnings": "; ".join(quality) if quality else "No missing optional inputs detected",
         })
@@ -247,6 +293,11 @@ def template_frame() -> pd.DataFrame:
         "Home_B2B": "", "Away_B2B": "",
         "Home_Elite_Defense": "", "Away_Elite_Defense": "",
         "Home_Defensive_Anchor_Out": "", "Away_Defensive_Anchor_Out": "",
+        "Home_Key_Rebounder_Out": "", "Away_Key_Rebounder_Out": "",
+        "Home_Foul_Drawing_Defender_Out": "", "Away_Foul_Drawing_Defender_Out": "",
+        "Home_Elite_Perimeter_Defender_Out": "", "Away_Elite_Perimeter_Defender_Out": "",
+        "Home_3in4": "", "Away_3in4": "",
+        "Home_Role_Absence_Pts_Impact": "", "Away_Role_Absence_Pts_Impact": "",
         "Ref_Avg_Fouls": "", "League_Ref_Foul_P75": "",
         "Divisional_Rivalry": "", "Venue": "",
         "East_to_West_Travel": "", "First_Half_Travel_Spot": "",
@@ -254,4 +305,5 @@ def template_frame() -> pd.DataFrame:
         "Late_Foul_Risk": "", "Late_Foul_Adjustment_Pts": "",
         "Opening_Total": "", "Current_Total": "",
         "Public_Over_Pct": "", "Public_Under_Pct": "",
+        "Public_Over_Money_Pct": "", "Public_Under_Money_Pct": "",
     }])
