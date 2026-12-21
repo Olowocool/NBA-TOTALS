@@ -490,6 +490,8 @@ def template_frame() -> pd.DataFrame:
         "Home_Foul_Drawing_Defender_Out": "", "Away_Foul_Drawing_Defender_Out": "",
         "Home_Elite_Perimeter_Defender_Out": "", "Away_Elite_Perimeter_Defender_Out": "",
         "Home_3in4": "", "Away_3in4": "",
+        "Home_Travel_Miles": "", "Away_Travel_Miles": "",
+        "Home_Time_Zone_Shift_Hours": "", "Away_Time_Zone_Shift_Hours": "",
         "Home_Role_Absence_Pts_Impact": "", "Away_Role_Absence_Pts_Impact": "",
         "Ref_Crew": "", "Ref_Avg_Fouls": "", "League_Ref_Foul_P75": "",
         "Ref_Avg_FTA": "", "League_Ref_FTA_P75": "",
