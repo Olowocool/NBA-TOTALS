@@ -173,7 +173,7 @@ def test_six_factor_audit_marks_missing_inputs_unknown_not_zero():
     assert row["Factor_5_Status"] == "INCOMPLETE"
     assert row["Factor_6_Status"] == "INCOMPLETE"
     assert row["Factor_6_Points_Adjustment"] == 0.0
-    assert row["Factor_6_Signal_Only"] is True
+    assert row["Factor_6_Signal_Only"] == True
 
 
 def test_six_factor_audit_reconciles_every_known_contribution():
