@@ -234,7 +234,7 @@ with tab_model:
                 ]
                 st.dataframe(result[factor_cols].round(3), use_container_width=True, hide_index=True)
                 st.caption(
-                    "Reconciliation check: Unadjusted_Base_Total + all factor point adjustments = "
+                    "Reconciliation check: Unadjusted_Base_Total + Factors 2–6 + the separately disclosed rivalry context adjustment = "
                     "Factor_Reconciliation_Total, which should equal Projected_Total. "
                     "A Factor 6 adjustment of 0.00 is intentional: market information is not allowed "
                     "to change the model's basketball score estimate."
