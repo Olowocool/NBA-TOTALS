@@ -325,8 +325,12 @@ def project_totals(frame: pd.DataFrame, settings: dict | None = None) -> pd.Data
                       g.Home_Elite_Perimeter_Defender_Out, g.Away_Elite_Perimeter_Defender_Out]
         if not all(flag is not None for flag in role_flags):
             quality.append("role-player availability flags incomplete")
-        if any(flag is True for flag in role_flags) and not (home_role_impact_known or away_role_impact_known):
-            quality.append("role-player injury impact estimate missing")
+        home_role_flags = [g.Home_Key_Rebounder_Out, g.Home_Foul_Drawing_Defender_Out, g.Home_Elite_Perimeter_Defender_Out]
+        away_role_flags = [g.Away_Key_Rebounder_Out, g.Away_Foul_Drawing_Defender_Out, g.Away_Elite_Perimeter_Defender_Out]
+        if any(flag is True for flag in home_role_flags) and not home_role_impact_known:
+            quality.append("home role-player injury impact estimate missing")
+        if any(flag is True for flag in away_role_flags) and not away_role_impact_known:
+            quality.append("away role-player injury impact estimate missing")
         if g.Home_3in4 is None or g.Away_3in4 is None: quality.append("3-in-4 fatigue status incomplete")
         if not referee_known: quality.append("referee crew and team free-throw tendency data incomplete")
         if not rivalry_known: quality.append("rivalry status unknown")
