@@ -79,6 +79,8 @@ with tab_inputs:
         st.dataframe(st.session_state["live_games"], use_container_width=True, hide_index=True)
         for feed, error in live_meta.get("feed_errors", {}).items():
             st.warning(f"{feed} feed did not return data: {error}")
+        for season, error in live_meta.get("referee_feed_errors", {}).items():
+            st.warning(f"SportQuanta referee history for season {season} unavailable: {error}")
         for item in live_meta.get("unavailable_inputs", []):
             st.warning(item)
 
@@ -119,7 +121,7 @@ with tab_method:
         "- **Fatigue / travel:** live back-to-back, 3-in-4, travel distance and time-zone signals are imported when supplied by the feed.\n"
         "- **Game script / garbage time / late fouling:** remain UNKNOWN unless explicit supported inputs are supplied."
     )
-    st.subheader("Reverse line movement")
+    st.info(\n        "SportQuanta referee data is per-official season history. The displayed assigned-official average is a proxy, not a game-level historical crew average. The 75th-percentile cutoffs are calculated across the returned officials for that season."\n    )\n    st.subheader("Reverse line movement")
     st.write(
         "The live odds feed supplies opening/current totals and prices. Public ticket and money "
         "percentages are not included in that feed, so a true public-share reverse-line-movement "
@@ -190,7 +192,7 @@ with tab_model:
                 provenance_cols = [
                     "Game_ID", "Home_Absent_Player_Names", "Home_Absent_Role_Notes",
                     "Away_Absent_Player_Names", "Away_Absent_Role_Notes", "Ref_Crew",
-                    "Ref_Avg_Fouls", "Ref_Avg_FTA", "Home_FTA_per100_Recent",
+                    "Ref_Avg_Fouls", "Ref_Avg_FTA", "Ref_Official_Count", "Ref_Officials_Matched",\n                    "Ref_Officials_Unmatched", "Ref_Stats_Games_Min", "Ref_Stats_Season",\n                    "Ref_Stats_Method", "Home_FTA_per100_Recent",
                     "Away_FTA_per100_Recent", "League_FTA_per100_Avg",
                     "Stats_Observed_At", "Injury_Observed_At", "Ref_Observed_At", "Market_Observed_At",
                 ]
