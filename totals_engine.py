@@ -23,6 +23,8 @@ OPTIONAL_DEFAULTS = {
     "Away_Defensive_Anchor_Out": pd.NA,
     "Home_Absent_Player_Names": "",
     "Away_Absent_Player_Names": "",
+    "Home_Questionable_Player_Names": "",
+    "Away_Questionable_Player_Names": "",
     "Home_Absent_Role_Notes": "",
     "Away_Absent_Role_Notes": "",
     "Home_Key_Rebounder_Out": pd.NA,
@@ -116,7 +118,9 @@ def prepare_games(frame: pd.DataFrame) -> pd.DataFrame:
         if col not in df.columns:
             df[col] = default
     for col in ["Home_Absent_Player_Names", "Away_Absent_Player_Names",
-                "Home_Absent_Role_Notes", "Away_Absent_Role_Notes", "Ref_Crew", "Venue"]:
+                "Home_Absent_Role_Notes", "Away_Absent_Role_Notes",
+                "Home_Questionable_Player_Names", "Away_Questionable_Player_Names",
+                "Ref_Crew", "Venue"]:
         df[col] = df[col].fillna("").astype(str).str.strip()
     for col in NUMERIC_COLS:
         df[col] = pd.to_numeric(df[col], errors="coerce")
@@ -453,7 +457,7 @@ def project_totals(frame: pd.DataFrame, settings: dict | None = None) -> pd.Data
             "Factor_1_Inputs": f"pace={pace_base:.2f}; home_eff={home_eff:.2f}; away_eff={away_eff:.2f}; elite_defence_flags={g.Home_Elite_Defense}/{g.Away_Elite_Defense}; elite_defence_reduction={elite_reduction:.2f}%",
             "Factor_1_Points_Contribution": unadjusted_base_total,
             "Factor_2_Status": factor2_status,
-            "Factor_2_Inputs": f"absent_home={g.Home_Absent_Player_Names or 'none listed'}; absent_away={g.Away_Absent_Player_Names or 'none listed'}; anchor_flags={g.Home_Defensive_Anchor_Out}/{g.Away_Defensive_Anchor_Out}; role_flags={g.Home_Key_Rebounder_Out}/{g.Home_Foul_Drawing_Defender_Out}/{g.Home_Elite_Perimeter_Defender_Out}|{g.Away_Key_Rebounder_Out}/{g.Away_Foul_Drawing_Defender_Out}/{g.Away_Elite_Perimeter_Defender_Out}; role_impacts={g.Home_Role_Absence_Pts_Impact}/{g.Away_Role_Absence_Pts_Impact}",
+            "Factor_2_Inputs": f"absent_home={g.Home_Absent_Player_Names or 'none listed'}; absent_away={g.Away_Absent_Player_Names or 'none listed'}; questionable_home={g.Home_Questionable_Player_Names or 'none listed'}; questionable_away={g.Away_Questionable_Player_Names or 'none listed'}; anchor_flags={g.Home_Defensive_Anchor_Out}/{g.Away_Defensive_Anchor_Out}; role_flags={g.Home_Key_Rebounder_Out}/{g.Home_Foul_Drawing_Defender_Out}/{g.Home_Elite_Perimeter_Defender_Out}|{g.Away_Key_Rebounder_Out}/{g.Away_Foul_Drawing_Defender_Out}/{g.Away_Elite_Perimeter_Defender_Out}; role_impacts={g.Home_Role_Absence_Pts_Impact}/{g.Away_Role_Absence_Pts_Impact}",
             "Factor_2_Points_Adjustment": anchor_adj + role_absence_adj,
             "Factor_3_Status": factor3_status,
             "Factor_3_Inputs": f"crew={g.Ref_Crew or 'unknown'}; crew_fouls={g.Ref_Avg_Fouls}; foul_p75={g.League_Ref_Foul_P75}; crew_fta={g.Ref_Avg_FTA}; fta_p75={g.League_Ref_FTA_P75}; team_fta100={(g.Home_FTA_per100_Recent, g.Away_FTA_per100_Recent, g.League_FTA_per100_Avg)}",
