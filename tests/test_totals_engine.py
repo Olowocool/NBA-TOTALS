@@ -152,3 +152,10 @@ def test_b2b_favourite_reduces_blowout_risk_signal():
     )
     result = project_totals(game)
     assert result.loc[0, "Blowout_Risk"] == "REDUCED: HOME FAVOURITE ON B2B"
+
+def test_first_half_travel_lean_requires_east_to_west_direction():
+    result = project_totals(base_game(
+        East_to_West_Travel="FALSE",
+        First_Half_Travel_Spot="TRUE",
+    ))
+    assert result.loc[0, "First_Half_Travel_Lean"] == "1H TRAVEL SPOT; EAST-TO-WEST NOT CONFIRMED"
