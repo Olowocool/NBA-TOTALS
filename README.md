@@ -26,7 +26,7 @@ The live fetch currently imports:
 | Injuries | DunkAPI `get_injuries`: current official status and player names reported out/doubtful/inactive |
 | Referee assignment | DunkAPI `get_officials`: assigned crew names per scheduled game |
 | Referee historical rates | SportQuanta `/v1/nba/referees?season=...`: individual officials’ season fouls/game and FTA/game, plus league comparisons |
-| Travel and fatigue | DunkAPI `get_rest_and_travel`: rest, back-to-back, 3-in-4, distance and time-zone movement where present |
+| Travel and fatigue | DunkAPI `get_rest_and_travel`: rest, back-to-back, 3-in-4, distance and time-zone movement where present; distance alone is not used to infer a first-half disadvantage |
 | Market totals | The Odds API current NBA featured totals market: median current total across returned US bookmakers, Over/Under prices at the median line, bookmaker count/names and source timestamp |
 
 The DunkAPI refresh estimate is now 14 credits plus 5 credits per scheduled game: schedule (2), injuries (2), team stats (5), travel (5), and one referee-assignment lookup per game (5 each). The paid DunkAPI daily-odds call has been removed. Current totals are requested from The Odds API only when `ODDS_API_KEY` is configured. Its reported request usage/balance is displayed when returned. No API requests occur until the user presses the fetch button.
