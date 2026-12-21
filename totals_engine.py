@@ -178,24 +178,26 @@ def project_totals(frame: pd.DataFrame, settings: dict | None = None) -> pd.Data
     rows = []
     for _, g in df.iterrows():
         pace_base = (g.Home_Pace + g.Away_Pace) / 2.0
-        pace_reductions = []
         b2b_known = g.Home_B2B is not None and g.Away_B2B is not None
-        if g.Home_B2B is True or g.Away_B2B is True:
-            pace_reductions.append(("Back-to-back pace adjustment", cfg["b2b_pace_reduction_pct"]))
         elite_known = g.Home_Elite_Defense is not None and g.Away_Elite_Defense is not None
-        if g.Home_Elite_Defense is True or g.Away_Elite_Defense is True:
-            pace_reductions.append(("Elite-defence pace adjustment", cfg["elite_defense_pace_reduction_pct"]))
-        pace_multiplier = 1.0
-        for _, reduction in pace_reductions:
-            pace_multiplier *= (1 - reduction / 100.0)
+        b2b_reduction = cfg["b2b_pace_reduction_pct"] if (g.Home_B2B is True or g.Away_B2B is True) else 0.0
+        elite_reduction = cfg["elite_defense_pace_reduction_pct"] if (g.Home_Elite_Defense is True or g.Away_Elite_Defense is True) else 0.0
+        b2b_multiplier = 1.0 - b2b_reduction / 100.0
+        elite_multiplier = 1.0 - elite_reduction / 100.0
+        pace_multiplier = b2b_multiplier * elite_multiplier
         pace_reduction_pct = (1.0 - pace_multiplier) * 100.0
         projected_possessions = pace_base * pace_multiplier
 
         home_eff = (g.Home_ORtg_Recent + g.Away_DRtg_Recent) / 2.0
         away_eff = (g.Away_ORtg_Recent + g.Home_DRtg_Recent) / 2.0
+        # Factor 1 is the pace/efficiency baseline, including the explicit
+        # elite-defence pace setting. Factor 4 isolates the B2B pace effect.
+        factor1_possessions = pace_base * elite_multiplier
+        unadjusted_base_total = factor1_possessions * (home_eff + away_eff) / 100.0
         home_base_pts = projected_possessions * home_eff / 100.0
         away_base_pts = projected_possessions * away_eff / 100.0
         baseline = home_base_pts + away_base_pts
+        fatigue_pace_adj = baseline - unadjusted_base_total
 
         # Role-aware defensive absences: the bonus goes to the opponent.
         anchor_known = g.Home_Defensive_Anchor_Out is not None and g.Away_Defensive_Anchor_Out is not None
@@ -235,9 +237,40 @@ def project_totals(frame: pd.DataFrame, settings: dict | None = None) -> pd.Data
         away_context_points = anchor_away_pts + away_role_points
         role_absence_adj = home_role_points + away_role_points
 
+        # Factor completeness is separate from numerical contribution. A zero
+        # contribution is not evidence that the underlying factor was measured.
+        role_flags = [g.Home_Key_Rebounder_Out, g.Away_Key_Rebounder_Out,
+                      g.Home_Foul_Drawing_Defender_Out, g.Away_Foul_Drawing_Defender_Out,
+                      g.Home_Elite_Perimeter_Defender_Out, g.Away_Elite_Perimeter_Defender_Out]
+        role_flags_complete = all(flag is not None for flag in role_flags)
+        role_impacts_complete = (
+            (not any(flag is True for flag in [g.Home_Key_Rebounder_Out, g.Home_Foul_Drawing_Defender_Out,
+                                                g.Home_Elite_Perimeter_Defender_Out]) or home_role_impact_known)
+            and
+            (not any(flag is True for flag in [g.Away_Key_Rebounder_Out, g.Away_Foul_Drawing_Defender_Out,
+                                                g.Away_Elite_Perimeter_Defender_Out]) or away_role_impact_known)
+        )
+        factor2_complete = anchor_known and role_flags_complete and role_impacts_complete
+        factor2_status = "COMPLETE" if factor2_complete else ("PARTIAL" if anchor_adj or role_absence_adj else "INCOMPLETE")
+        factor3_status = "COMPLETE" if referee_known else "INCOMPLETE"
+        factor4_complete = (b2b_known and g.Home_3in4 is not None and g.Away_3in4 is not None
+                            and g.East_to_West_Travel is not None and g.First_Half_Travel_Spot is not None)
+        factor4_status = "COMPLETE" if factor4_complete else ("PARTIAL" if b2b_known or g.Home_3in4 is not None or g.Away_3in4 is not None else "INCOMPLETE")
+        late_foul_known = (g.Late_Foul_Risk is False) or late_foul_points_known
+        factor5_complete = game_script_known and garbage_time_known and late_foul_known
+        factor5_status = "COMPLETE" if factor5_complete else ("PARTIAL" if game_script_known or garbage_time_known or late_foul_points_known else "INCOMPLETE")
+        rlm_core_known = (pd.notna(g.Opening_Total) and pd.notna(g.Current_Total)
+                          and pd.notna(g.Public_Over_Pct) and pd.notna(g.Public_Under_Pct))
+        rlm_money_known = pd.notna(g.Public_Over_Money_Pct) and pd.notna(g.Public_Under_Money_Pct)
+        factor6_status = "COMPLETE" if (rlm_core_known and rlm_money_known) else ("PARTIAL" if rlm_core_known else "INCOMPLETE")
+
         total_adjustment = (anchor_adj + referee_adj + rivalry_adj + altitude_adj +
                             game_script_adj + garbage_time_adj + late_foul_adj + role_absence_adj)
         projected_total = baseline + total_adjustment
+        factor_adjustments_sum = (fatigue_pace_adj + anchor_adj + role_absence_adj +
+                                  referee_adj + rivalry_adj + altitude_adj + game_script_adj +
+                                  garbage_time_adj + late_foul_adj)
+        factor_reconciliation = unadjusted_base_total + factor_adjustments_sum
 
         # Reverse line movement is a separate market signal; never enters projection.
         rlm = "UNKNOWN"
@@ -382,6 +415,30 @@ def project_totals(frame: pd.DataFrame, settings: dict | None = None) -> pd.Data
             "League_FTA_per100_Avg": g.League_FTA_per100_Avg, "Home_Team": g.Home_Team,
             "Away_Team": g.Away_Team, "Projected_Possessions": projected_possessions,
             "Pace_Base": pace_base, "Pace_Adjustment_Pct": -pace_reduction_pct,
+            "B2B_Pace_Adjustment_Pct": -b2b_reduction,
+            "Elite_Defense_Pace_Adjustment_Pct": -elite_reduction,
+            "Unadjusted_Base_Total": unadjusted_base_total,
+            "Fatigue_Pace_Points_Adjustment": fatigue_pace_adj,
+            "Factor_1_Status": "CALCULATED",
+            "Factor_1_Inputs": f"pace={pace_base:.2f}; home_eff={home_eff:.2f}; away_eff={away_eff:.2f}; elite_defence_reduction={elite_reduction:.2f}%",
+            "Factor_1_Points_Contribution": unadjusted_base_total,
+            "Factor_2_Status": factor2_status,
+            "Factor_2_Inputs": f"anchor_flags={g.Home_Defensive_Anchor_Out}/{g.Away_Defensive_Anchor_Out}; role_flags_complete={role_flags_complete}; role_impacts={g.Home_Role_Absence_Pts_Impact}/{g.Away_Role_Absence_Pts_Impact}",
+            "Factor_2_Points_Adjustment": anchor_adj + role_absence_adj,
+            "Factor_3_Status": factor3_status,
+            "Factor_3_Inputs": f"crew={g.Ref_Crew or 'unknown'}; crew_fouls={g.Ref_Avg_Fouls}; foul_p75={g.League_Ref_Foul_P75}; crew_fta={g.Ref_Avg_FTA}; fta_p75={g.League_Ref_FTA_P75}; team_fta100={(g.Home_FTA_per100_Recent, g.Away_FTA_per100_Recent, g.League_FTA_per100_Avg)}",
+            "Factor_3_Points_Adjustment": referee_adj,
+            "Factor_4_Status": factor4_status,
+            "Factor_4_Inputs": f"B2B={g.Home_B2B}/{g.Away_B2B}; 3in4={g.Home_3in4}/{g.Away_3in4}; east_to_west={g.East_to_West_Travel}; first_half_travel={g.First_Half_Travel_Spot}",
+            "Factor_4_Points_Adjustment": fatigue_pace_adj,
+            "Factor_5_Status": factor5_status,
+            "Factor_5_Inputs": f"game_script={g.Expected_Game_Script_Pts}; garbage_time={g.Garbage_Time_Adjustment_Pts}; late_foul_risk={g.Late_Foul_Risk}; late_foul_points={g.Late_Foul_Adjustment_Pts}",
+            "Factor_5_Points_Adjustment": game_script_adj + garbage_time_adj + late_foul_adj,
+            "Factor_6_Status": factor6_status,
+            "Factor_6_Inputs": f"opening_total={g.Opening_Total}; current_total={g.Current_Total}; over_tickets={g.Public_Over_Pct}; under_tickets={g.Public_Under_Pct}; over_money={g.Public_Over_Money_Pct}; under_money={g.Public_Under_Money_Pct}",
+            "Factor_6_Points_Adjustment": 0.0,
+            "Factor_6_Signal_Only": True,
+            "Factor_Reconciliation_Total": factor_reconciliation,
             "Home_Projected_Efficiency": home_eff, "Away_Projected_Efficiency": away_eff,
             "Home_Base_Points": home_base_pts, "Away_Base_Points": away_base_pts,
             "Home_Context_Points_Adjustment": home_context_points,
